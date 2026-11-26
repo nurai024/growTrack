@@ -22,10 +22,15 @@ class ThemeController extends Notifier<ThemePreference> {
 final themeControllerProvider =
     NotifierProvider<ThemeController, ThemePreference>(ThemeController.new);
 
-/// Reactive settings row straight from Drift.
-final settingsStreamProvider = StreamProvider<UserSetting?>(
-  (ref) => ref.watch(settingsRepositoryProvider).watchSettings(),
-);
+/// Reactive settings row straight from Drift. The singleton row is created
+/// first, so consumers always receive a non-null value.
+final settingsStreamProvider = StreamProvider<UserSetting>((ref) async* {
+  final repository = ref.watch(settingsRepositoryProvider);
+  await repository.ensureRow();
+  await for (final settings in repository.watchSettings()) {
+    if (settings != null) yield settings;
+  }
+});
 
 /// Notification permission state, queried from the OS on demand.
 final notificationPermissionProvider = FutureProvider<bool>((ref) {

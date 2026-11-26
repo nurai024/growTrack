@@ -28,6 +28,12 @@ class NotificationService {
 
   Future<void> init() async {
     if (_initialised) return;
+    // The plugin is Android-only in this project; guard host-side runs (tests)
+    // so no platform channel is called on macOS or in the test binding.
+    if (!Platform.isAndroid) {
+      _initialised = true;
+      return;
+    }
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(
       settings: const InitializationSettings(android: android),
@@ -70,6 +76,7 @@ class NotificationService {
     int id = 1001,
   }) async {
     await init();
+    if (!Platform.isAndroid) return;
     await _plugin.show(
       id: id,
       title: title,

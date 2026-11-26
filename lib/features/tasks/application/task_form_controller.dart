@@ -16,6 +16,7 @@ class TaskFormState {
     required this.error,
     required this.initialised,
     this.savedTaskId,
+    this.sourceTaskId,
   });
 
   factory TaskFormState.empty() => const TaskFormState(
@@ -39,6 +40,9 @@ class TaskFormState {
   final bool initialised;
   final int? savedTaskId;
 
+  /// Id of the task this form was populated from (`null` for a new task).
+  final int? sourceTaskId;
+
   bool get canSave => title.trim().isNotEmpty && !isSaving;
 
   TaskFormState copyWith({
@@ -53,6 +57,7 @@ class TaskFormState {
     bool clearError = false,
     bool? initialised,
     int? savedTaskId,
+    int? sourceTaskId,
   }) {
     return TaskFormState(
       title: title ?? this.title,
@@ -64,6 +69,7 @@ class TaskFormState {
       error: clearError ? null : (error ?? this.error),
       initialised: initialised ?? this.initialised,
       savedTaskId: savedTaskId ?? this.savedTaskId,
+      sourceTaskId: sourceTaskId ?? this.sourceTaskId,
     );
   }
 }
@@ -74,11 +80,13 @@ class TaskFormController extends Notifier<TaskFormState> {
   @override
   TaskFormState build() => TaskFormState.empty();
 
-  /// Called once when the screen opens (with the existing task when editing).
-  void initialise(Task? task) {
-    if (state.initialised) return;
+  /// Called once per screen instance. Re-initialises when a different task is
+  /// opened, so navigating between "new" and "edit" never leaks stale fields.
+  void initialiseFor(Task? task, {required int? taskId}) {
+    if (state.initialised && state.sourceTaskId == taskId) return;
     state = task == null
-        ? TaskFormState.empty().copyWith(initialised: true)
+        ? TaskFormState.empty()
+            .copyWith(initialised: true, sourceTaskId: taskId)
         : TaskFormState(
             title: task.title,
             notes: task.notes,
@@ -88,6 +96,7 @@ class TaskFormController extends Notifier<TaskFormState> {
             isSaving: false,
             error: null,
             initialised: true,
+            sourceTaskId: taskId,
           );
   }
 
