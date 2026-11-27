@@ -299,9 +299,10 @@ once and accept them.
 The app ships with a dark theme by default and a complete light theme; both are
 switchable in **Settings → Appearance**.
 
-Screenshots are **not committed to this repository**: the Android emulator in the
-authoring environment failed to boot (`emulator-5554` stayed offline), so no
-screenshot could honestly be captured. To add them for submission:
+Screenshots are **not committed to this repository**. The APK installs and
+launches on the `Medium_Phone` AVD, but this headless emulator never returned a
+frame from `adb shell screencap` (the command stalled), so no screenshot could
+honestly be captured. To add them for submission:
 
 1. `flutter run` on a device/emulator.
 2. Complete onboarding and add a task, hours, mood and journal entry so the screens
@@ -375,9 +376,10 @@ Widget tests use an in-memory Drift database (`AppDatabase.forTesting`) and a fa
 
 ### Why some items are PARTIAL
 
-- **Emulator/device execution:** the installed emulator image never reached
-  `sys.boot_completed` (device stayed `offline`), so nothing was demonstrated on a
-  running Android device. `flutter build apk --debug` succeeds, which proves the
+- **Emulator/device execution:** the `Medium_Phone` AVD eventually reached
+  `sys.boot_completed`, and `app-debug.apk` installed and started on it, but
+  `adb shell`/`screencap` stalled in this headless emulator, so no flow could be
+  driven or captured. `flutter build apk --debug` succeeds, which proves the
   Android build and manifest configuration are valid.
 - **Git history:** commits were created during this build session only. Backdating
   commits to satisfy the two-week requirement would be fabrication, so it is
