@@ -120,8 +120,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       decoration: BoxDecoration(
                         color: active
                             ? page.accent
-                            : theme.colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.3),
+                            : theme.colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.3,
+                              ),
                         borderRadius: BorderRadius.circular(
                           AppSpacing.radiusPill,
                         ),
@@ -153,10 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  AppConstants.tagline,
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(AppConstants.tagline, style: theme.textTheme.bodySmall),
                 const SizedBox(height: AppSpacing.lg),
               ],
             ),
@@ -206,9 +204,7 @@ class _PageContent extends StatelessWidget {
                   page.accent.withValues(alpha: 0.06),
                 ],
               ),
-              border: Border.all(
-                color: page.accent.withValues(alpha: 0.35),
-              ),
+              border: Border.all(color: page.accent.withValues(alpha: 0.35)),
             ),
             child: Icon(page.icon, size: 78, color: page.accent),
           ),

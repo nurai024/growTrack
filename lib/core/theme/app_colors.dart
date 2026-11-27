@@ -120,8 +120,7 @@ class GrowTrackColors extends ThemeExtension<GrowTrackColors> {
   GrowTrackColors lerp(GrowTrackColors? other, double t) {
     if (other == null) return this;
     return GrowTrackColors(
-      accentGradient:
-          _lerpList(accentGradient, other.accentGradient, t),
+      accentGradient: _lerpList(accentGradient, other.accentGradient, t),
       heroGradient: _lerpList(heroGradient, other.heroGradient, t),
       glassFill: Color.lerp(glassFill, other.glassFill, t)!,
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,

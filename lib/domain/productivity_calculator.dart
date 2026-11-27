@@ -27,8 +27,7 @@ abstract final class ProductivityCalculator {
   static double totalTracked({
     required double usefulHours,
     required double unproductiveHours,
-  }) =>
-      usefulHours + unproductiveHours;
+  }) => usefulHours + unproductiveHours;
 
   /// Mean of the supplied percentages; 0 for an empty input.
   static double average(Iterable<double> percentages) {
@@ -41,10 +40,7 @@ abstract final class ProductivityCalculator {
   ///
   /// A previous value of 0 yields 100% when the current value is positive and
   /// 0% when both are zero, which avoids an infinite result.
-  static double growth({
-    required double current,
-    required double previous,
-  }) {
+  static double growth({required double current, required double previous}) {
     if (previous <= 0) return current > 0 ? 100 : 0;
     return ((current - previous) / previous) * 100;
   }
@@ -85,10 +81,7 @@ abstract final class ProductivityCalculator {
     final days = AppDate.daysInMonth(month);
     return List<DailyMetric>.generate(days, (index) {
       final day = DateTime(month.year, month.month, index + 1);
-      return DailyMetric(
-        date: day,
-        value: dailyPercentages[day] ?? 0,
-      );
+      return DailyMetric(date: day, value: dailyPercentages[day] ?? 0);
     });
   }
 

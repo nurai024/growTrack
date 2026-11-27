@@ -68,14 +68,11 @@ class EmptyView extends StatelessWidget {
               width: 76,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.primaryContainer
-                    .withValues(alpha: 0.35),
+                color: theme.colorScheme.primaryContainer.withValues(
+                  alpha: 0.35,
+                ),
               ),
-              child: Icon(
-                icon,
-                size: 34,
-                color: theme.colorScheme.primary,
-              ),
+              child: Icon(icon, size: 34, color: theme.colorScheme.primary),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
@@ -185,10 +182,8 @@ class AsyncStateView<T> extends StatelessWidget {
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: true,
       loading: () => LoadingView(label: loadingLabel),
-      error: (error, _) => ErrorView(
-        message: messageFor(error),
-        onRetry: onRetry,
-      ),
+      error: (error, _) =>
+          ErrorView(message: messageFor(error), onRetry: onRetry),
       data: (data) {
         if (isEmpty?.call(data) ?? false) {
           return emptyBuilder?.call(context) ??

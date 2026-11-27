@@ -21,9 +21,9 @@ class ProductivityDay {
   double get totalHours => usefulHours + unproductiveHours;
 
   double get percentage => ProductivityCalculator.percentage(
-        usefulHours: usefulHours,
-        unproductiveHours: unproductiveHours,
-      );
+    usefulHours: usefulHours,
+    unproductiveHours: unproductiveHours,
+  );
 
   bool get isTracked => totalHours > 0;
 
@@ -47,20 +47,21 @@ class ProductivityRepository {
   final ProductivityDao _dao;
 
   Stream<List<ProductivityDay>> watchAll() => _dao.watchAll().map(
-        (records) => records
-            .map(
-              (record) => ProductivityDay(
-                date: record.date,
-                usefulHours: record.usefulHours,
-                unproductiveHours: record.unproductiveHours,
-                note: record.note,
-              ),
-            )
-            .toList(),
-      );
+    (records) => records
+        .map(
+          (record) => ProductivityDay(
+            date: record.date,
+            usefulHours: record.usefulHours,
+            unproductiveHours: record.unproductiveHours,
+            note: record.note,
+          ),
+        )
+        .toList(),
+  );
 
-  Stream<ProductivityDay?> watchDay(DateTime day) =>
-      _dao.watchForDay(day).map((record) => record == null ? null : _toDay(record));
+  Stream<ProductivityDay?> watchDay(DateTime day) => _dao
+      .watchForDay(day)
+      .map((record) => record == null ? null : _toDay(record));
 
   Future<ProductivityDay?> findDay(DateTime day) async {
     final record = await _dao.findByDay(day);
@@ -115,9 +116,9 @@ class ProductivityRepository {
   }
 
   ProductivityDay _toDay(ProductivityRecord record) => ProductivityDay(
-        date: record.date,
-        usefulHours: record.usefulHours,
-        unproductiveHours: record.unproductiveHours,
-        note: record.note,
-      );
+    date: record.date,
+    usefulHours: record.usefulHours,
+    unproductiveHours: record.unproductiveHours,
+    note: record.note,
+  );
 }

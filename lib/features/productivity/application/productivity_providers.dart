@@ -20,10 +20,10 @@ final percentagesProvider = StreamProvider<Map<DateTime, double>>(
 
 final productivityDayProvider =
     StreamProvider.family<ProductivityDay?, DateTime>(
-  (ref, day) => ref
-      .watch(productivityRepositoryProvider)
-      .watchDay(AppDate.dateOnly(day)),
-);
+      (ref, day) => ref
+          .watch(productivityRepositoryProvider)
+          .watchDay(AppDate.dateOnly(day)),
+    );
 
 /// Aggregated numbers for the productivity screen and dashboard.
 class ProductivitySummary {
@@ -54,9 +54,9 @@ class ProductivitySummary {
   final DateTime month;
 
   double get monthGrowth => ProductivityCalculator.growth(
-        current: monthAverage,
-        previous: previousMonthAverage,
-      );
+    current: monthAverage,
+    previous: previousMonthAverage,
+  );
 
   static ProductivitySummary from(List<ProductivityDay> days, DateTime now) {
     final reference = AppDate.dateOnly(now);
@@ -69,47 +69,53 @@ class ProductivitySummary {
     }
 
     final month = AppDate.startOfMonth(reference);
-    final monthDays =
-        days.where((day) => AppDate.isSameMonth(day.date, month));
+    final monthDays = days.where((day) => AppDate.isSameMonth(day.date, month));
 
     return ProductivitySummary(
       today: today,
       todayPercentage: today?.percentage ?? 0,
       level: ProductivityLevel.forPercentage(today?.percentage ?? 0),
-      weekAverage: ProductivityCalculator.averageForWeek(percentages, reference),
-      monthAverage:
-          ProductivityCalculator.averageForMonth(percentages, month),
+      weekAverage: ProductivityCalculator.averageForWeek(
+        percentages,
+        reference,
+      ),
+      monthAverage: ProductivityCalculator.averageForMonth(percentages, month),
       previousMonthAverage: ProductivityCalculator.averageForMonth(
         percentages,
         previousMonth,
       ),
       usefulHoursToday: today?.usefulHours ?? 0,
-      totalUsefulHours:
-          days.fold<double>(0, (sum, day) => sum + day.usefulHours),
-      totalUnproductiveHours:
-          days.fold<double>(0, (sum, day) => sum + day.unproductiveHours),
+      totalUsefulHours: days.fold<double>(
+        0,
+        (sum, day) => sum + day.usefulHours,
+      ),
+      totalUnproductiveHours: days.fold<double>(
+        0,
+        (sum, day) => sum + day.unproductiveHours,
+      ),
       trackedDays: monthDays.where((day) => day.isTracked).length,
       month: month,
     );
   }
 }
 
-final productivitySummaryProvider =
-    Provider<AsyncValue<ProductivitySummary>>((ref) {
+final productivitySummaryProvider = Provider<AsyncValue<ProductivitySummary>>((
+  ref,
+) {
   final now = ref.watch(clockProvider)();
-  return ref.watch(productivityDaysProvider).whenData(
-        (days) => ProductivitySummary.from(days, now),
-      );
+  return ref
+      .watch(productivityDaysProvider)
+      .whenData((days) => ProductivitySummary.from(days, now));
 });
 
 /// Month series for charts, built from stored percentages only.
 final productivityMonthSeriesProvider =
     Provider.family<AsyncValue<List<DailyMetric>>, DateTime>((ref, month) {
-  final percentages = ref.watch(percentagesProvider);
-  return percentages.whenData(
-    (map) => ProductivityCalculator.monthSeries(map, month),
-  );
-});
+      final percentages = ref.watch(percentagesProvider);
+      return percentages.whenData(
+        (map) => ProductivityCalculator.monthSeries(map, month),
+      );
+    });
 
 class ProductivityFormState {
   const ProductivityFormState({
@@ -129,9 +135,9 @@ class ProductivityFormState {
   final String? error;
 
   double get percentage => ProductivityCalculator.percentage(
-        usefulHours: usefulHours,
-        unproductiveHours: unproductiveHours,
-      );
+    usefulHours: usefulHours,
+    unproductiveHours: unproductiveHours,
+  );
 
   double get totalHours => usefulHours + unproductiveHours;
 
@@ -160,12 +166,12 @@ class ProductivityFormState {
 class ProductivityController extends Notifier<ProductivityFormState> {
   @override
   ProductivityFormState build() => ProductivityFormState(
-        date: AppDate.today(),
-        usefulHours: 0,
-        unproductiveHours: 0,
-        note: '',
-        isSaving: false,
-      );
+    date: AppDate.today(),
+    usefulHours: 0,
+    unproductiveHours: 0,
+    note: '',
+    isSaving: false,
+  );
 
   void open({required DateTime day, ProductivityDay? existing}) {
     state = ProductivityFormState(
@@ -190,7 +196,9 @@ class ProductivityController extends Notifier<ProductivityFormState> {
   Future<bool> save() async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await ref.read(productivityRepositoryProvider).saveDay(
+      await ref
+          .read(productivityRepositoryProvider)
+          .saveDay(
             day: state.date,
             usefulHours: state.usefulHours,
             unproductiveHours: state.unproductiveHours,
@@ -206,15 +214,11 @@ class ProductivityController extends Notifier<ProductivityFormState> {
 
   Future<void> delete() async {
     await ref.read(productivityRepositoryProvider).deleteDay(state.date);
-    state = state.copyWith(
-      usefulHours: 0,
-      unproductiveHours: 0,
-      note: '',
-    );
+    state = state.copyWith(usefulHours: 0, unproductiveHours: 0, note: '');
   }
 }
 
 final productivityControllerProvider =
     NotifierProvider<ProductivityController, ProductivityFormState>(
-  ProductivityController.new,
-);
+      ProductivityController.new,
+    );

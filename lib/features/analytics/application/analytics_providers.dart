@@ -54,8 +54,10 @@ class AnalyticsData {
   bool get hasData => trackedDays > 0;
 }
 
-final tasksCompletedInMonthProvider =
-    StreamProvider.family<int, DateTime>((ref, month) {
+final tasksCompletedInMonthProvider = StreamProvider.family<int, DateTime>((
+  ref,
+  month,
+) {
   final start = AppDate.startOfMonth(month);
   final end = DateTime(month.year, month.month + 1);
   return ref
@@ -64,32 +66,38 @@ final tasksCompletedInMonthProvider =
       .map((tasks) => tasks.length);
 });
 
-final analyticsProvider =
-    FutureProvider.family<AnalyticsData, DateTime>((ref, month) async {
+final analyticsProvider = FutureProvider.family<AnalyticsData, DateTime>((
+  ref,
+  month,
+) async {
   final targetMonth = AppDate.startOfMonth(month);
   final percentages = await ref.watch(percentagesProvider.future);
   final days = await ref.watch(productivityDaysProvider.future);
   final moods = await ref.watch(moodMonthProvider(targetMonth).future);
-  final completedTasks =
-      await ref.watch(tasksCompletedInMonthProvider(targetMonth).future);
+  final completedTasks = await ref.watch(
+    tasksCompletedInMonthProvider(targetMonth).future,
+  );
 
   final monthPercentages = {
     for (final entry in percentages.entries)
-      if (AppDate.isSameMonth(entry.key, targetMonth))
-        entry.key: entry.value,
+      if (AppDate.isSameMonth(entry.key, targetMonth)) entry.key: entry.value,
   };
 
-  final trackedMetrics = monthPercentages.entries
-      .map((entry) => DailyMetric(date: entry.key, value: entry.value))
-      .toList()
-    ..sort((a, b) => a.date.compareTo(b.date));
+  final trackedMetrics =
+      monthPercentages.entries
+          .map((entry) => DailyMetric(date: entry.key, value: entry.value))
+          .toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
 
-  final monthDays =
-      days.where((day) => AppDate.isSameMonth(day.date, targetMonth)).toList();
+  final monthDays = days
+      .where((day) => AppDate.isSameMonth(day.date, targetMonth))
+      .toList();
 
   final previousMonth = DateTime(targetMonth.year, targetMonth.month - 1);
-  final previousAverage =
-      ProductivityCalculator.averageForMonth(percentages, previousMonth);
+  final previousAverage = ProductivityCalculator.averageForMonth(
+    percentages,
+    previousMonth,
+  );
   final average = ProductivityCalculator.averageForMonth(
     percentages,
     targetMonth,
@@ -109,24 +117,27 @@ final analyticsProvider =
     worstDay: trackedMetrics.isEmpty
         ? null
         : ProductivityCalculator.worstDay(trackedMetrics),
-    totalUsefulHours:
-        monthDays.fold<double>(0, (sum, day) => sum + day.usefulHours),
-    totalUnproductiveHours:
-        monthDays.fold<double>(0, (sum, day) => sum + day.unproductiveHours),
+    totalUsefulHours: monthDays.fold<double>(
+      0,
+      (sum, day) => sum + day.usefulHours,
+    ),
+    totalUnproductiveHours: monthDays.fold<double>(
+      0,
+      (sum, day) => sum + day.unproductiveHours,
+    ),
     completedTasks: completedTasks,
     trackedDays: trackedMetrics.length,
     mood: MoodStatistics.from(moods),
-    percentageSeries:
-        ProductivityCalculator.monthSeries(percentages, targetMonth),
+    percentageSeries: ProductivityCalculator.monthSeries(
+      percentages,
+      targetMonth,
+    ),
     usefulSeries: _usefulSeries(monthDays, targetMonth),
     weeklyGrowth: _weeklyGrowth(percentages, targetMonth),
   );
 });
 
-List<DailyMetric> _usefulSeries(
-  List<ProductivityDay> days,
-  DateTime month,
-) {
+List<DailyMetric> _usefulSeries(List<ProductivityDay> days, DateTime month) {
   final byDay = {
     for (final day in days) AppDate.dateOnly(day.date): day.usefulHours,
   };

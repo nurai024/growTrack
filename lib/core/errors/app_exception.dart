@@ -11,17 +11,17 @@ class AppException implements Exception {
 
 class NetworkException extends AppException {
   const NetworkException([super.message = 'No internet connection.'])
-      : super(code: 'network');
+    : super(code: 'network');
 }
 
 class ServerException extends AppException {
   const ServerException([super.message = 'The server could not be reached.'])
-      : super(code: 'server');
+    : super(code: 'server');
 }
 
 class NotFoundException extends AppException {
   const NotFoundException([super.message = 'Item not found.'])
-      : super(code: 'not_found');
+    : super(code: 'not_found');
 }
 
 class ValidationException extends AppException {

@@ -56,8 +56,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final session = ref.read(sessionProvider);
       final location = state.matchedLocation;
       final onOnboarding = location == Routes.onboarding;
-      final onAuth =
-          location == Routes.login || location == Routes.signup;
+      final onAuth = location == Routes.login || location == Routes.signup;
 
       if (!session.onboardingDone) {
         return onOnboarding ? null : Routes.onboarding;
@@ -68,7 +67,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (onOnboarding || onAuth) return Routes.dashboard;
       return null;
     },
-    errorBuilder: (context, state) => _RouteNotFound(path: state.uri.toString()),
+    errorBuilder: (context, state) =>
+        _RouteNotFound(path: state.uri.toString()),
     routes: [
       GoRoute(
         path: Routes.onboarding,
@@ -113,8 +113,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'edit',
                         builder: (context, state) => TaskFormScreen(
-                          taskId:
-                              int.tryParse(state.pathParameters['id'] ?? ''),
+                          taskId: int.tryParse(
+                            state.pathParameters['id'] ?? '',
+                          ),
                         ),
                       ),
                     ],
@@ -140,7 +141,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: ':date',
                     builder: (context, state) => JournalEditorScreen(
-                      date: AppDate.tryParseIsoDay(
+                      date:
+                          AppDate.tryParseIsoDay(
                             state.pathParameters['date'] ?? '',
                           ) ??
                           AppDate.today(),

@@ -36,8 +36,8 @@ class TaskTile extends StatelessWidget {
   String? get _dueLabel {
     final due = task.dueDate;
     if (due == null) return null;
-    final overdue = !task.isCompleted &&
-        AppDate.dateOnly(due).isBefore(AppDate.today());
+    final overdue =
+        !task.isCompleted && AppDate.dateOnly(due).isBefore(AppDate.today());
     return overdue
         ? 'Overdue · ${Formatters.dayMonth(due)}'
         : '${AppDate.relativeLabel(due)} · ${Formatters.dayMonth(due)}';
@@ -57,9 +57,7 @@ class TaskTile extends StatelessWidget {
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('Delete task?'),
-                content: Text(
-                  '"${task.title}" will be removed permanently.',
-                ),
+                content: Text('"${task.title}" will be removed permanently.'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context, false),

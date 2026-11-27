@@ -20,8 +20,7 @@ import 'notification_service.dart';
 class BackgroundService {
   const BackgroundService._();
 
-  static bool get _supported =>
-      !kIsWeb && Platform.isAndroid;
+  static bool get _supported => !kIsWeb && Platform.isAndroid;
 
   /// Called once from `main`.
   static Future<void> initialise() async {
@@ -73,8 +72,9 @@ class BackgroundService {
           .map((record) => AppDate.dateOnly(record.date))
           .toSet();
       final streak = StreakCalculator.compute(productiveDays);
-      final unlocked = await db.achievementDao
-          .unlockForProductiveDays(streak.totalProductiveDays);
+      final unlocked = await db.achievementDao.unlockForProductiveDays(
+        streak.totalProductiveDays,
+      );
 
       // 2. Notification based on the user's preferences.
       final today = AppDate.today();

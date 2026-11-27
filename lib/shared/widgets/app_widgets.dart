@@ -26,17 +26,13 @@ class SectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          Expanded(
-            child: Text(title, style: theme.textTheme.titleMedium),
-          ),
+          Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               ),
               child: Text(actionLabel!),
             ),
@@ -197,7 +193,9 @@ class GradientButton extends StatelessWidget {
                       ),
                     )
                   : Row(
-                      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisSize: expand
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (icon != null) ...[

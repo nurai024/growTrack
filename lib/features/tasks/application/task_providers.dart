@@ -14,10 +14,7 @@ class TaskQuery {
   final TaskCategory? category;
 
   TaskQuery copyWith({TaskFilter? filter, TaskCategory? category}) =>
-      TaskQuery(
-        filter: filter ?? this.filter,
-        category: category,
-      );
+      TaskQuery(filter: filter ?? this.filter, category: category);
 
   @override
   bool operator ==(Object other) =>

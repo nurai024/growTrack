@@ -216,19 +216,12 @@ class _TaskDetailBody extends ConsumerWidget {
         if (task.notes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
           SectionHeader('Notes'),
-          GlassCard(
-            child: Text(
-              task.notes,
-              style: theme.textTheme.bodyLarge,
-            ),
-          ),
+          GlassCard(child: Text(task.notes, style: theme.textTheme.bodyLarge)),
         ],
         const SizedBox(height: AppSpacing.xl),
         GradientButton(
           label: task.isCompleted ? 'Mark as open' : 'Mark as complete',
-          icon: task.isCompleted
-              ? Icons.undo_rounded
-              : Icons.check_rounded,
+          icon: task.isCompleted ? Icons.undo_rounded : Icons.check_rounded,
           onPressed: () async {
             try {
               await ref

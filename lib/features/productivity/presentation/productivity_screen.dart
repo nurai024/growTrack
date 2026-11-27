@@ -230,10 +230,9 @@ class _TrackerFormState extends ConsumerState<_TrackerForm> {
     _note = TextEditingController(text: existing?.note ?? '');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(productivityControllerProvider.notifier).open(
-            day: widget.day,
-            existing: widget.existing,
-          );
+      ref
+          .read(productivityControllerProvider.notifier)
+          .open(day: widget.day, existing: widget.existing);
     });
   }
 
@@ -302,10 +301,7 @@ class _TrackerFormState extends ConsumerState<_TrackerForm> {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              Text(
-                'Projected: ',
-                style: theme.textTheme.bodyMedium,
-              ),
+              Text('Projected: ', style: theme.textTheme.bodyMedium),
               Text(
                 '${state.percentage.toStringAsFixed(0)}%',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -427,8 +423,7 @@ class _HistoryTile extends StatelessWidget {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
-      borderColor:
-          selected ? theme.colorScheme.primary : colors.glassBorder,
+      borderColor: selected ? theme.colorScheme.primary : colors.glassBorder,
       child: Row(
         children: [
           SizedBox(

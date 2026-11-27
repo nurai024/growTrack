@@ -17,8 +17,7 @@ class TaskRepository {
   Stream<List<Task>> watchTasks({
     TaskFilter filter = TaskFilter.all,
     TaskCategory? category,
-  }) =>
-      _dao.watchTasks(filter: filter, category: category);
+  }) => _dao.watchTasks(filter: filter, category: category);
 
   Stream<Task?> watchTask(int id) => _dao.watchTask(id);
 

@@ -143,19 +143,20 @@ class TaskListScreen extends ConsumerWidget {
                   isEmpty: (data) => data.isEmpty,
                   emptyBuilder: (context) => EmptyView(
                     icon: Icons.checklist_rounded,
-                    title: state.filter == TaskFilter.all &&
-                            state.category == null
+                    title:
+                        state.filter == TaskFilter.all && state.category == null
                         ? 'No tasks yet'
                         : 'Nothing matches this filter',
-                    message: state.filter == TaskFilter.all &&
-                            state.category == null
+                    message:
+                        state.filter == TaskFilter.all && state.category == null
                         ? 'Create your first task and it will appear here, even offline.'
                         : 'Try a different filter or category.',
                     actionLabel: 'Create a task',
                     onAction: () => context.push(Routes.taskNew),
                   ),
                   builder: (data) => RefreshIndicator(
-                    onRefresh: () async => ref.invalidate(openTaskCountProvider),
+                    onRefresh: () async =>
+                        ref.invalidate(openTaskCountProvider),
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.lg,
@@ -171,10 +172,8 @@ class TaskListScreen extends ConsumerWidget {
                           task: task,
                           busy: state.busyTaskId == task.id,
                           onTap: () => context.push(Routes.taskDetail(task.id)),
-                          onToggle: () => _guard(
-                            context,
-                            () => controller.toggle(task),
-                          ),
+                          onToggle: () =>
+                              _guard(context, () => controller.toggle(task)),
                           onDelete: () => _guard(
                             context,
                             () => controller.deleteTask(task.id),
@@ -192,7 +191,10 @@ class TaskListScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _guard(BuildContext context, Future<void> Function() action) async {
+  Future<void> _guard(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
     try {
       await action();
     } catch (error) {

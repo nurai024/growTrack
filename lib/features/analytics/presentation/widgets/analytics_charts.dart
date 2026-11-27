@@ -78,10 +78,8 @@ class ProductivityLineChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 25,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: colors.chartGrid,
-            strokeWidth: 1,
-          ),
+          getDrawingHorizontalLine: (value) =>
+              FlLine(color: colors.chartGrid, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -96,10 +94,8 @@ class ProductivityLineChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 34,
               interval: 25,
-              getTitlesWidget: (value, meta) => Text(
-                '${value.toInt()}%',
-                style: theme.textTheme.labelSmall,
-              ),
+              getTitlesWidget: (value, meta) =>
+                  Text('${value.toInt()}%', style: theme.textTheme.labelSmall),
             ),
           ),
           bottomTitles: AxisTitles(
@@ -182,10 +178,8 @@ class UsefulHoursBarChart extends StatelessWidget {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: colors.chartGrid,
-            strokeWidth: 1,
-          ),
+          getDrawingHorizontalLine: (value) =>
+              FlLine(color: colors.chartGrid, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -265,7 +259,11 @@ class UsefulHoursBarChart extends StatelessWidget {
 }
 
 class MoodDistributionChart extends StatelessWidget {
-  const MoodDistributionChart({required this.counts, super.key, this.total = 0});
+  const MoodDistributionChart({
+    required this.counts,
+    super.key,
+    this.total = 0,
+  });
 
   final Map<MoodType, int> counts;
   final int total;
@@ -358,10 +356,8 @@ class WeeklyGrowthChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 25,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: colors.chartGrid,
-            strokeWidth: 1,
-          ),
+          getDrawingHorizontalLine: (value) =>
+              FlLine(color: colors.chartGrid, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
@@ -376,10 +372,8 @@ class WeeklyGrowthChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 34,
               interval: 25,
-              getTitlesWidget: (value, meta) => Text(
-                '${value.toInt()}%',
-                style: theme.textTheme.labelSmall,
-              ),
+              getTitlesWidget: (value, meta) =>
+                  Text('${value.toInt()}%', style: theme.textTheme.labelSmall),
             ),
           ),
           bottomTitles: AxisTitles(

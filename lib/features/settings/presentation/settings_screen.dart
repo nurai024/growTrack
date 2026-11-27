@@ -136,13 +136,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 children: [
                                   Text(
                                     session.username ?? 'Local profile',
-                                    style:
-                                        Theme.of(context).textTheme.titleSmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall,
                                   ),
                                   Text(
                                     'Local profile, no password stored',
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                 ],
                               ),
@@ -168,7 +170,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             _SwitchRow(
                               icon: Icons.menu_book_rounded,
                               title: 'Journal reminders',
-                              subtitle: 'Prompt the memorable moment of the day',
+                              subtitle:
+                                  'Prompt the memorable moment of the day',
                               value: data.journalReminder,
                               onChanged: (value) => ref
                                   .read(settingsRepositoryProvider)
@@ -193,8 +196,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                               trailing: Text(
                                 data.reminderTime,
-                                style:
-                                    Theme.of(context).textTheme.titleSmall,
+                                style: Theme.of(context).textTheme.titleSmall,
                               ),
                               onTap: () => _pickReminderTime(data.reminderTime),
                             ),
@@ -287,8 +289,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 const SizedBox(width: AppSpacing.sm),
                                 Text(
                                   'GrowTrack 1.0.0',
-                                  style:
-                                      Theme.of(context).textTheme.titleSmall,
+                                  style: Theme.of(context).textTheme.titleSmall,
                                 ),
                               ],
                             ),
@@ -304,7 +305,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                 onPressed: _logout,
-                                icon: const Icon(Icons.logout_rounded, size: 18),
+                                icon: const Icon(
+                                  Icons.logout_rounded,
+                                  size: 18,
+                                ),
                                 label: const Text('Log out'),
                               ),
                             ),
@@ -367,7 +371,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _sendTestNotification() async {
-    await ref.read(notificationServiceProvider).showReminder(
+    await ref
+        .read(notificationServiceProvider)
+        .showReminder(
           title: 'GrowTrack reminder',
           body: 'This is how your daily reminder will look.',
           id: 9001,
@@ -503,10 +509,7 @@ class _NotificationPermissionTile extends ConsumerWidget {
         ),
       ),
       trailing: permission.value == true
-          ? Icon(
-              Icons.check_circle_rounded,
-              color: context.gtColors.success,
-            )
+          ? Icon(Icons.check_circle_rounded, color: context.gtColors.success)
           : TextButton(
               onPressed: () async {
                 await ref.read(notificationServiceProvider).requestPermission();

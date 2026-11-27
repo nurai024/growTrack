@@ -33,9 +33,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      await ref
-          .read(sessionProvider.notifier)
-          .login(_username.text);
+      await ref.read(sessionProvider.notifier).login(_username.text);
       // The router redirect reacts to the session change.
     } catch (error) {
       if (!mounted) return;
@@ -81,11 +79,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          GradientButton(
-            label: 'Continue',
-            busy: _busy,
-            onPressed: _login,
-          ),
+          GradientButton(label: 'Continue', busy: _busy, onPressed: _login),
         ],
       ),
     );

@@ -47,9 +47,7 @@ class SessionController extends Notifier<SessionState> {
   Future<void> signUp(String username) async {
     final profile = ref.read(profileRepositoryProvider);
     await profile.signUp(username);
-    await ref
-        .read(settingsRepositoryProvider)
-        .setOnboardingDone(true);
+    await ref.read(settingsRepositoryProvider).setOnboardingDone(true);
     state = SessionState(
       onboardingDone: true,
       signedIn: true,
@@ -77,12 +75,10 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> logout() async {
     await ref.read(profileRepositoryProvider).logout();
-    state = SessionState(
-      onboardingDone: state.onboardingDone,
-      signedIn: false,
-    );
+    state = SessionState(onboardingDone: state.onboardingDone, signedIn: false);
   }
 }
 
-final sessionProvider =
-    NotifierProvider<SessionController, SessionState>(SessionController.new);
+final sessionProvider = NotifierProvider<SessionController, SessionState>(
+  SessionController.new,
+);

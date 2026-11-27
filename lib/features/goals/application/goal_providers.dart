@@ -8,9 +8,9 @@ import '../../../data/repositories/goal_repository.dart';
 
 final goalsForDayProvider =
     StreamProvider.family<List<GoalWithProgress>, DateTime>(
-  (ref, day) =>
-      ref.watch(goalRepositoryProvider).watchDay(AppDate.dateOnly(day)),
-);
+      (ref, day) =>
+          ref.watch(goalRepositoryProvider).watchDay(AppDate.dateOnly(day)),
+    );
 
 final goalHistoryProvider = StreamProvider<List<GoalWithProgress>>(
   (ref) => ref.watch(goalRepositoryProvider).watchRecentDays(),
@@ -36,11 +36,9 @@ class GoalsController extends Notifier<GoalActionState> {
   }) async {
     state = const GoalActionState(busy: true);
     try {
-      await ref.read(goalRepositoryProvider).setTarget(
-            day: day,
-            type: type,
-            targetHours: hours,
-          );
+      await ref
+          .read(goalRepositoryProvider)
+          .setTarget(day: day, type: type, targetHours: hours);
       state = const GoalActionState(message: 'Target updated');
       return true;
     } on AppException catch (error) {
@@ -55,10 +53,9 @@ class GoalsController extends Notifier<GoalActionState> {
   }) async {
     state = const GoalActionState(busy: true);
     try {
-      await ref.read(goalRepositoryProvider).logProgress(
-            goal: goal,
-            hours: hours,
-          );
+      await ref
+          .read(goalRepositoryProvider)
+          .logProgress(goal: goal, hours: hours);
       state = const GoalActionState(message: 'Progress saved');
       return true;
     } on AppException catch (error) {
@@ -68,7 +65,10 @@ class GoalsController extends Notifier<GoalActionState> {
   }
 
   /// Creates the four default goals for a day that has none yet.
-  Future<void> ensureDefaults(DateTime day, List<GoalWithProgress> existing) async {
+  Future<void> ensureDefaults(
+    DateTime day,
+    List<GoalWithProgress> existing,
+  ) async {
     final types = existing.map((goal) => goal.goal.type).toSet();
     final repository = ref.read(goalRepositoryProvider);
     for (final type in GoalType.values) {

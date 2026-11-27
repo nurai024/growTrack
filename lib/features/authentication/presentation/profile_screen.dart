@@ -98,7 +98,8 @@ class ProfileScreen extends ConsumerWidget {
                       Expanded(
                         child: StatTile(
                           label: 'Current streak',
-                          value: '${session.signedIn ? (achievements.value?.streak.current ?? 0) : 0}',
+                          value:
+                              '${session.signedIn ? (achievements.value?.streak.current ?? 0) : 0}',
                           icon: Icons.local_fire_department_rounded,
                           accent: context.gtColors.warning,
                         ),

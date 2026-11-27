@@ -34,11 +34,9 @@ class MoodController extends Notifier<MoodType?> {
     final mood = state;
     if (mood == null) return false;
     try {
-      await ref.read(moodRepositoryProvider).saveMood(
-            day: day ?? AppDate.today(),
-            mood: mood,
-            note: note,
-          );
+      await ref
+          .read(moodRepositoryProvider)
+          .saveMood(day: day ?? AppDate.today(), mood: mood, note: note);
       return true;
     } on AppException {
       return false;
@@ -46,12 +44,11 @@ class MoodController extends Notifier<MoodType?> {
   }
 
   Future<void> clear({DateTime? day}) async {
-    await ref
-        .read(moodRepositoryProvider)
-        .deleteMood(day ?? AppDate.today());
+    await ref.read(moodRepositoryProvider).deleteMood(day ?? AppDate.today());
     state = null;
   }
 }
 
-final moodControllerProvider =
-    NotifierProvider<MoodController, MoodType?>(MoodController.new);
+final moodControllerProvider = NotifierProvider<MoodController, MoodType?>(
+  MoodController.new,
+);

@@ -39,9 +39,7 @@ class ProfileRepository {
       );
     }
     if (profile.username.toLowerCase() != name.toLowerCase()) {
-      throw ValidationException(
-        'This device has no profile named "$name".',
-      );
+      throw ValidationException('This device has no profile named "$name".');
     }
     await _settings.setSignedInUser(profile.username);
   }

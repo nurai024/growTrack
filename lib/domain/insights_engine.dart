@@ -72,8 +72,11 @@ abstract final class InsightsEngine {
     _consistency(input.dailyPercentages, reference, insights);
     _moodCorrelation(input.moodProductivity, insights);
     _goals(input.goalCompletion, insights);
-    _tasks(input.completedTasksLastWeek, input.completedTasksPreviousWeek,
-        insights);
+    _tasks(
+      input.completedTasksLastWeek,
+      input.completedTasksPreviousWeek,
+      insights,
+    );
 
     return insights;
   }
@@ -91,10 +94,7 @@ abstract final class InsightsEngine {
     };
   }
 
-  static void _bestWeekday(
-    Map<DateTime, double> recent,
-    List<Insight> out,
-  ) {
+  static void _bestWeekday(Map<DateTime, double> recent, List<Insight> out) {
     final byWeekday = <int, List<double>>{};
     for (final entry in recent.entries) {
       byWeekday.putIfAbsent(entry.key.weekday, () => []).add(entry.value);
@@ -174,9 +174,9 @@ abstract final class InsightsEngine {
             : 'Weekends are your power days',
         message: strongerIsWeekday
             ? 'You lose ${diff.toStringAsFixed(0)} points on weekends. A short '
-                'weekend plan would close that gap.'
+                  'weekend plan would close that gap.'
             : 'You gain ${(-diff).toStringAsFixed(0)} points on weekends. Try '
-                'moving one weekday task to Saturday.',
+                  'moving one weekday task to Saturday.',
         tone: strongerIsWeekday ? InsightTone.tip : InsightTone.positive,
       ),
     );
@@ -204,12 +204,12 @@ abstract final class InsightsEngine {
         title: growth >= 0 ? 'This week is improving' : 'This week is slower',
         message: growth >= 0
             ? 'Your weekly average moved from ${lastWeek.toStringAsFixed(0)}% '
-                'to ${thisWeek.toStringAsFixed(0)}% '
-                '(${growth.toStringAsFixed(0)}%).'
+                  'to ${thisWeek.toStringAsFixed(0)}% '
+                  '(${growth.toStringAsFixed(0)}%).'
             : 'Your weekly average dropped from '
-                '${lastWeek.toStringAsFixed(0)}% to '
-                '${thisWeek.toStringAsFixed(0)}%. Pick one small task to '
-                'rebuild momentum.',
+                  '${lastWeek.toStringAsFixed(0)}% to '
+                  '${thisWeek.toStringAsFixed(0)}%. Pick one small task to '
+                  'rebuild momentum.',
         tone: growth >= 0 ? InsightTone.positive : InsightTone.warning,
       ),
     );

@@ -104,13 +104,7 @@ class _RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..shader = shader;
 
-    canvas.drawArc(
-      arcRect,
-      -math.pi / 2,
-      2 * math.pi * progress,
-      false,
-      arc,
-    );
+    canvas.drawArc(arcRect, -math.pi / 2, 2 * math.pi * progress, false, arc);
   }
 
   @override

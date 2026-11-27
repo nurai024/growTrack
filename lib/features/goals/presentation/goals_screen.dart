@@ -71,8 +71,11 @@ class GoalsScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.sm),
                 _OverallCard(goals: data),
                 const SizedBox(height: AppSpacing.lg),
-                SectionHeader('Targets', actionLabel: 'Reset targets?',
-                    onAction: () => _showResetInfo(context)),
+                SectionHeader(
+                  'Targets',
+                  actionLabel: 'Reset targets?',
+                  onAction: () => _showResetInfo(context),
+                ),
                 for (final goal in data)
                   _GoalCard(
                     goal: goal,
@@ -135,11 +138,9 @@ class GoalsScreen extends ConsumerWidget {
     );
     controller.dispose();
     if (result == null) return;
-    await ref.read(goalsControllerProvider.notifier).setTarget(
-          day: AppDate.today(),
-          type: goal.goal.type,
-          hours: result,
-        );
+    await ref
+        .read(goalsControllerProvider.notifier)
+        .setTarget(day: AppDate.today(), type: goal.goal.type, hours: result);
   }
 
   Future<void> _logCustom(
@@ -232,10 +233,8 @@ class _OverallCard extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: overall),
               duration: const Duration(milliseconds: 800),
-              builder: (context, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: 10,
-              ),
+              builder: (context, value, _) =>
+                  LinearProgressIndicator(value: value, minHeight: 10),
             ),
           ),
         ],
@@ -301,10 +300,7 @@ class _GoalCard extends StatelessWidget {
                 ),
               ),
               if (done)
-                Icon(
-                  Icons.verified_rounded,
-                  color: context.gtColors.success,
-                ),
+                Icon(Icons.verified_rounded, color: context.gtColors.success),
               TextButton(
                 onPressed: onEditTarget,
                 child: Text(Formatters.percent(goal.percent)),

@@ -56,8 +56,7 @@ class GoalRepository {
   Future<Map<GoalType, double>> completionForRange(
     DateTime from,
     DateTime to,
-  ) =>
-      _dao.completionForRange(from, to);
+  ) => _dao.completionForRange(from, to);
 
   /// Minutes are the natural unit for reading and workouts, so the editor
   /// converts them here rather than in the widget.

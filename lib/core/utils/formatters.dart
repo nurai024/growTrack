@@ -21,9 +21,7 @@ abstract final class Formatters {
   /// Trims trailing zeros: 2.0 -> "2", 1.50 -> "1.5".
   static String hours(double value) {
     final text = value.toStringAsFixed(2);
-    return text
-        .replaceAll(RegExp(r'0$'), '')
-        .replaceAll(RegExp(r'\.$'), '');
+    return text.replaceAll(RegExp(r'0$'), '').replaceAll(RegExp(r'\.$'), '');
   }
 
   static String hoursShort(double value) => '${hours(value)}h';

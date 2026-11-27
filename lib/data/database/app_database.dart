@@ -40,7 +40,7 @@ part 'app_database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'growtrack'));
+    : super(executor ?? driftDatabase(name: 'growtrack'));
 
   /// In-memory instance used by unit tests.
   factory AppDatabase.forTesting(QueryExecutor executor) =>
@@ -51,38 +51,38 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _enableForeignKeys();
-          await achievementDao.seedDefaults();
-          await settingsDao.ensureRow();
-        },
-        onUpgrade: (m, from, to) async {
-          // Version 2 added the reminder time column to user_settings.
-          if (from < 2) {
-            await m.addColumn(userSettings, userSettings.reminderTime);
-          }
-        },
-        beforeOpen: (details) async {
-          await _enableForeignKeys();
-          if (details.wasCreated) return;
-          await achievementDao.seedDefaults();
-          await settingsDao.ensureRow();
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _enableForeignKeys();
+      await achievementDao.seedDefaults();
+      await settingsDao.ensureRow();
+    },
+    onUpgrade: (m, from, to) async {
+      // Version 2 added the reminder time column to user_settings.
+      if (from < 2) {
+        await m.addColumn(userSettings, userSettings.reminderTime);
+      }
+    },
+    beforeOpen: (details) async {
+      await _enableForeignKeys();
+      if (details.wasCreated) return;
+      await achievementDao.seedDefaults();
+      await settingsDao.ensureRow();
+    },
+  );
 
   Future<void> _enableForeignKeys() =>
       customStatement('PRAGMA foreign_keys = ON;');
 
   /// Deletes all tracked statistics but keeps profile and settings.
   Future<void> resetStatistics() => transaction(() async {
-        await taskDao.delete(tasks).go();
-        await productivityDao.clearAll();
-        await moodDao.clearAll();
-        await journalDao.clearAll();
-        await goalDao.clearAll();
-        await achievementDao.resetUnlocks();
-      });
+    await taskDao.delete(tasks).go();
+    await productivityDao.clearAll();
+    await moodDao.clearAll();
+    await journalDao.clearAll();
+    await goalDao.clearAll();
+    await achievementDao.resetUnlocks();
+  });
 
   Future<void> resetEverything() async {
     await resetStatistics();

@@ -33,8 +33,7 @@ class MoodScreen extends ConsumerWidget {
           child: AsyncStateView<MoodDay?>(
             value: ref.watch(moodDayProvider(AppDate.today())),
             loadingLabel: 'Loading today\'s mood',
-            onRetry: () =>
-                ref.invalidate(moodDayProvider(AppDate.today())),
+            onRetry: () => ref.invalidate(moodDayProvider(AppDate.today())),
             builder: (existing) => _MoodBody(
               key: ValueKey('mood-${AppDate.isoDay(AppDate.today())}'),
               existing: existing,
@@ -167,9 +166,7 @@ class _MoodBodyState extends ConsumerState<_MoodBody> {
               const Spacer(),
               TextButton.icon(
                 onPressed: () async {
-                  await ref
-                      .read(moodControllerProvider.notifier)
-                      .clear();
+                  await ref.read(moodControllerProvider.notifier).clear();
                   if (!context.mounted) return;
                   showAppSnackBar(context, 'Mood removed');
                 },
@@ -272,7 +269,8 @@ class _MoodChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = context.gtColors.moodColors[mood.dbValue] ?? theme.colorScheme.primary;
+    final color =
+        context.gtColors.moodColors[mood.dbValue] ?? theme.colorScheme.primary;
     return Semantics(
       button: true,
       selected: selected,
@@ -285,21 +283,18 @@ class _MoodChoice extends StatelessWidget {
           curve: Curves.easeOut,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.18) : Colors.transparent,
+            color: selected
+                ? color.withValues(alpha: 0.18)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(
-              color: selected ? color : Colors.transparent,
-            ),
+            border: Border.all(color: selected ? color : Colors.transparent),
           ),
           child: Column(
             children: [
               AnimatedScale(
                 scale: selected ? 1.18 : 1,
                 duration: const Duration(milliseconds: 220),
-                child: Text(
-                  mood.emoji,
-                  style: const TextStyle(fontSize: 26),
-                ),
+                child: Text(mood.emoji, style: const TextStyle(fontSize: 26)),
               ),
               const SizedBox(height: 4),
               Text(
@@ -341,10 +336,7 @@ class _MoodStatsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                '${stats.total} entries',
-                style: theme.textTheme.bodySmall,
-              ),
+              Text('${stats.total} entries', style: theme.textTheme.bodySmall),
               const Spacer(),
               if (stats.dominant != null)
                 PillLabel(
@@ -359,22 +351,15 @@ class _MoodStatsCard extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 26,
-                  child: Text(
-                    mood.emoji,
-                    style: const TextStyle(fontSize: 16),
-                  ),
+                  child: Text(mood.emoji, style: const TextStyle(fontSize: 16)),
                 ),
                 SizedBox(
                   width: 62,
-                  child: Text(
-                    mood.label,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  child: Text(mood.label, style: theme.textTheme.bodySmall),
                 ),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusPill),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: stats.ratio(mood)),
                       duration: const Duration(milliseconds: 600),

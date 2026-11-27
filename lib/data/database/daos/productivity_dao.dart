@@ -13,9 +13,9 @@ class ProductivityDao extends DatabaseAccessor<AppDatabase>
 
   /// All records, newest first. Small personal data set, and the aggregates are
   /// computed in Dart by [ProductivityCalculator].
-  Stream<List<ProductivityRecord>> watchAll() => (select(productivityRecords)
-        ..orderBy([(r) => OrderingTerm(expression: r.date)]))
-      .watch();
+  Stream<List<ProductivityRecord>> watchAll() => (select(
+    productivityRecords,
+  )..orderBy([(r) => OrderingTerm(expression: r.date)])).watch();
 
   Stream<List<ProductivityRecord>> watchBetween(DateTime from, DateTime to) {
     return (select(productivityRecords)
@@ -30,14 +30,14 @@ class ProductivityDao extends DatabaseAccessor<AppDatabase>
 
   Stream<ProductivityRecord?> watchForDay(DateTime day) {
     final start = _day(day);
-    return (select(productivityRecords)
-          ..where((r) => r.date.equals(start)))
-        .watchSingleOrNull();
+    return (select(
+      productivityRecords,
+    )..where((r) => r.date.equals(start))).watchSingleOrNull();
   }
 
-  Future<ProductivityRecord?> findByDay(DateTime day) =>
-      (select(productivityRecords)..where((r) => r.date.equals(_day(day))))
-          .getSingleOrNull();
+  Future<ProductivityRecord?> findByDay(DateTime day) => (select(
+    productivityRecords,
+  )..where((r) => r.date.equals(_day(day)))).getSingleOrNull();
 
   /// Inserts or replaces the record for a day, enforcing one row per date.
   Future<void> saveForDay({
@@ -59,9 +59,9 @@ class ProductivityDao extends DatabaseAccessor<AppDatabase>
         ),
       );
     } else {
-      await (update(productivityRecords)
-            ..where((r) => r.id.equals(existing.id)))
-          .write(
+      await (update(
+        productivityRecords,
+      )..where((r) => r.id.equals(existing.id))).write(
         ProductivityRecordsCompanion(
           usefulHours: Value(usefulHours),
           unproductiveHours: Value(unproductiveHours),
@@ -71,9 +71,9 @@ class ProductivityDao extends DatabaseAccessor<AppDatabase>
     }
   }
 
-  Future<int> deleteForDay(DateTime day) =>
-      (delete(productivityRecords)..where((r) => r.date.equals(_day(day))))
-          .go();
+  Future<int> deleteForDay(DateTime day) => (delete(
+    productivityRecords,
+  )..where((r) => r.date.equals(_day(day)))).go();
 
   Future<void> clearAll() => delete(productivityRecords).go();
 

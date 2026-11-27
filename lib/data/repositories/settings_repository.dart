@@ -23,13 +23,16 @@ class SettingsRepository {
 
   ThemePreference get theme {
     final stored = _prefs.getInt(AppConstants.prefThemeMode);
-    return stored == null ? ThemePreference.dark : ThemePreference.fromDb(stored);
+    return stored == null
+        ? ThemePreference.dark
+        : ThemePreference.fromDb(stored);
   }
 
   bool get onboardingDone =>
       _prefs.getBool(AppConstants.prefOnboardingDone) ?? false;
 
-  String? get signedInUsername => _prefs.getString(AppConstants.prefSignedInUser);
+  String? get signedInUsername =>
+      _prefs.getString(AppConstants.prefSignedInUser);
 
   bool get hasSignedInUser => signedInUsername != null;
 
@@ -45,7 +48,8 @@ class SettingsRepository {
     await _dao.setOnboardingDone(done);
   }
 
-  Future<void> setUsername(String username) => _dao.setUsername(username.trim());
+  Future<void> setUsername(String username) =>
+      _dao.setUsername(username.trim());
 
   Future<void> setSignedInUser(String? username) async {
     if (username == null) {

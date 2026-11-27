@@ -7,29 +7,29 @@ import '../tables.dart';
 part 'journal_dao.g.dart';
 
 @DriftAccessor(tables: [JournalEntries])
-class JournalDao extends DatabaseAccessor<AppDatabase>
-    with _$JournalDaoMixin {
+class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
   JournalDao(super.db);
 
-  Stream<List<JournalEntry>> watchAll() => (select(journalEntries)
-        ..orderBy([(e) => OrderingTerm(expression: e.date, mode: OrderingMode.desc)]))
-      .watch();
+  Stream<List<JournalEntry>> watchAll() =>
+      (select(journalEntries)..orderBy([
+            (e) => OrderingTerm(expression: e.date, mode: OrderingMode.desc),
+          ]))
+          .watch();
 
-  Stream<JournalEntry?> watchForDay(DateTime day) =>
-      (select(journalEntries)..where((e) => e.date.equals(_day(day))))
-          .watchSingleOrNull();
+  Stream<JournalEntry?> watchForDay(DateTime day) => (select(
+    journalEntries,
+  )..where((e) => e.date.equals(_day(day)))).watchSingleOrNull();
 
-  Future<JournalEntry?> findByDay(DateTime day) =>
-      (select(journalEntries)..where((e) => e.date.equals(_day(day))))
-          .getSingleOrNull();
+  Future<JournalEntry?> findByDay(DateTime day) => (select(
+    journalEntries,
+  )..where((e) => e.date.equals(_day(day)))).getSingleOrNull();
 
   Future<JournalEntry?> findById(int id) =>
-      (select(journalEntries)..where((e) => e.id.equals(id)))
-          .getSingleOrNull();
+      (select(journalEntries)..where((e) => e.id.equals(id))).getSingleOrNull();
 
-  Stream<JournalEntry?> watchById(int id) =>
-      (select(journalEntries)..where((e) => e.id.equals(id)))
-          .watchSingleOrNull();
+  Stream<JournalEntry?> watchById(int id) => (select(
+    journalEntries,
+  )..where((e) => e.id.equals(id))).watchSingleOrNull();
 
   Future<int> upsert({
     required DateTime day,
@@ -54,8 +54,9 @@ class JournalDao extends DatabaseAccessor<AppDatabase>
         ),
       );
     }
-    await (update(journalEntries)..where((e) => e.id.equals(existing.id)))
-        .write(
+    await (update(
+      journalEntries,
+    )..where((e) => e.id.equals(existing.id))).write(
       JournalEntriesCompanion(
         bestMoment: Value(bestMoment),
         learned: Value(learned),

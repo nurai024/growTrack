@@ -11,16 +11,16 @@ import 'app_spacing.dart';
 /// [ThemeMode] and never a per-widget colour check.
 abstract final class AppTheme {
   static ThemeData dark() => _build(
-        scheme: _darkScheme,
-        colors: GrowTrackColors.dark,
-        brightness: Brightness.dark,
-      );
+    scheme: _darkScheme,
+    colors: GrowTrackColors.dark,
+    brightness: Brightness.dark,
+  );
 
   static ThemeData light() => _build(
-        scheme: _lightScheme,
-        colors: GrowTrackColors.light,
-        brightness: Brightness.light,
-      );
+    scheme: _lightScheme,
+    colors: GrowTrackColors.light,
+    brightness: Brightness.light,
+  );
 
   static final ColorScheme _darkScheme =
       ColorScheme.fromSeed(
@@ -82,8 +82,9 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
-      scaffoldBackgroundColor:
-          isDark ? AppPalette.navy : AppPalette.lightBackground,
+      scaffoldBackgroundColor: isDark
+          ? AppPalette.navy
+          : AppPalette.lightBackground,
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
     );
@@ -104,8 +105,9 @@ abstract final class AppTheme {
           letterSpacing: -0.2,
         ),
         iconTheme: IconThemeData(color: scheme.onSurface),
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -117,8 +119,7 @@ abstract final class AppTheme {
         ),
       ),
       listTileTheme: ListTileThemeData(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         iconColor: scheme.onSurfaceVariant,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -248,9 +249,7 @@ abstract final class AppTheme {
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
-        },
+        builders: {TargetPlatform.android: ZoomPageTransitionsBuilder()},
       ),
     );
   }

@@ -100,10 +100,10 @@ enum ThemePreference {
   final String label;
 
   ThemeMode get materialMode => switch (this) {
-        ThemePreference.system => ThemeMode.system,
-        ThemePreference.light => ThemeMode.light,
-        ThemePreference.dark => ThemeMode.dark,
-      };
+    ThemePreference.system => ThemeMode.system,
+    ThemePreference.light => ThemeMode.light,
+    ThemePreference.dark => ThemeMode.dark,
+  };
 
   static ThemePreference fromDb(int value) {
     for (final pref in ThemePreference.values) {

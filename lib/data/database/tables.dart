@@ -30,8 +30,8 @@ class ProductivityRecords extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {date},
-      ];
+    {date},
+  ];
 }
 
 /// One mood entry per calendar day.
@@ -45,8 +45,8 @@ class MoodRecords extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {date},
-      ];
+    {date},
+  ];
 }
 
 /// "Memorable Moment of the Day" journal, one entry per day.
@@ -63,8 +63,8 @@ class JournalEntries extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {date},
-      ];
+    {date},
+  ];
 }
 
 /// Target values a user sets for a given day and goal type.
@@ -78,8 +78,8 @@ class DailyGoals extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {date, type},
-      ];
+    {date, type},
+  ];
 }
 
 /// Logged progress against a [DailyGoals] row. Demonstrates a real foreign key
@@ -107,8 +107,8 @@ class Achievements extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {code},
-      ];
+    {code},
+  ];
 }
 
 /// Single row (id = 1) holding profile and reminder preferences.
@@ -124,8 +124,7 @@ class UserSettings extends Table {
   BoolColumn get journalReminder =>
       boolean().withDefault(const Constant(true))();
   BoolColumn get moodReminder => boolean().withDefault(const Constant(true))();
-  TextColumn get reminderTime =>
-      text().withDefault(const Constant('20:00'))();
+  TextColumn get reminderTime => text().withDefault(const Constant('20:00'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

@@ -16,8 +16,7 @@ class AchievementsScreen extends ConsumerStatefulWidget {
   const AchievementsScreen({super.key});
 
   @override
-  ConsumerState<AchievementsScreen> createState() =>
-      _AchievementsScreenState();
+  ConsumerState<AchievementsScreen> createState() => _AchievementsScreenState();
 }
 
 class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
@@ -153,10 +152,7 @@ class _StreakHero extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Text(
-                      'days',
-                      style: theme.textTheme.labelSmall,
-                    ),
+                    Text('days', style: theme.textTheme.labelSmall),
                   ],
                 ),
               ),
@@ -278,7 +274,9 @@ class _AchievementCard extends StatelessWidget {
                     : theme.colorScheme.surfaceContainerHighest,
               ),
               child: Icon(
-                unlocked ? Icons.emoji_events_rounded : Icons.lock_outline_rounded,
+                unlocked
+                    ? Icons.emoji_events_rounded
+                    : Icons.lock_outline_rounded,
                 color: unlocked
                     ? Colors.white
                     : theme.colorScheme.onSurfaceVariant,
@@ -310,7 +308,9 @@ class _AchievementCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  unlocked ? 'Unlocked' : '$productiveDays/${achievement.thresholdDays}',
+                  unlocked
+                      ? 'Unlocked'
+                      : '$productiveDays/${achievement.thresholdDays}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: unlocked
                         ? AppPalette.warning

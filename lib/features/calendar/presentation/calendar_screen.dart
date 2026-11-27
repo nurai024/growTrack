@@ -81,10 +81,7 @@ class CalendarScreen extends ConsumerWidget {
                     for (final day in _weekdays)
                       Expanded(
                         child: Center(
-                          child: Text(
-                            day,
-                            style: theme.textTheme.labelSmall,
-                          ),
+                          child: Text(day, style: theme.textTheme.labelSmall),
                         ),
                       ),
                   ],
@@ -95,8 +92,7 @@ class CalendarScreen extends ConsumerWidget {
                 child: AsyncStateView<CalendarMonthData>(
                   value: data,
                   loadingLabel: 'Drawing your month',
-                  onRetry: () =>
-                      ref.invalidate(calendarMonthProvider(month)),
+                  onRetry: () => ref.invalidate(calendarMonthProvider(month)),
                   builder: (value) => _MonthGrid(data: value),
                 ),
               ),
@@ -177,16 +173,18 @@ class _MonthGrid extends StatelessWidget {
           itemCount: leading + days,
           itemBuilder: (context, index) {
             if (index < leading) return const SizedBox.shrink();
-            final date = DateTime(data.month.year, data.month.month, index - leading + 1);
+            final date = DateTime(
+              data.month.year,
+              data.month.month,
+              index - leading + 1,
+            );
             final day = data.days[date];
             return _DayCell(
               date: date,
               data: day,
               isToday: AppDate.isSameDay(date, AppDate.today()),
               isFuture: date.isAfter(AppDate.today()),
-              onTap: day == null
-                  ? null
-                  : () => _showDayDetails(context, day),
+              onTap: day == null ? null : () => _showDayDetails(context, day),
             );
           },
         ),
@@ -251,7 +249,8 @@ class _DayCell extends StatelessWidget {
         : theme.colorScheme.surfaceContainerLow;
 
     return Semantics(
-      label: '${Formatters.fullDate(date)}'
+      label:
+          '${Formatters.fullDate(date)}'
           '${tracked ? ', ${percentage.toStringAsFixed(0)} percent' : ''}',
       button: onTap != null,
       child: InkWell(
@@ -274,8 +273,9 @@ class _DayCell extends StatelessWidget {
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
                   color: isFuture
-                      ? theme.colorScheme.onSurfaceVariant
-                          .withValues(alpha: 0.4)
+                      ? theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.4,
+                        )
                       : theme.colorScheme.onSurface,
                 ),
               ),
@@ -385,17 +385,14 @@ class _DaySheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Journal entry',
-                    style: theme.textTheme.labelLarge,
-                  ),
+                  Text('Journal entry', style: theme.textTheme.labelLarge),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     day.journal!.bestMoment.isNotEmpty
                         ? day.journal!.bestMoment
                         : day.journal!.reflection.isNotEmpty
-                            ? day.journal!.reflection
-                            : 'Entry saved',
+                        ? day.journal!.reflection
+                        : 'Entry saved',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium,

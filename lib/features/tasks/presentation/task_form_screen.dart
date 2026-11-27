@@ -175,10 +175,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           ),
           child: Row(
             children: [
-              Icon(
-                Icons.event_outlined,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.event_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -194,10 +191,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
                   onPressed: () => controller.setDueDate(null),
                   icon: const Icon(Icons.close_rounded, size: 18),
                 ),
-              TextButton(
-                onPressed: _pickDate,
-                child: const Text('Choose'),
-              ),
+              TextButton(onPressed: _pickDate, child: const Text('Choose')),
             ],
           ),
         ),

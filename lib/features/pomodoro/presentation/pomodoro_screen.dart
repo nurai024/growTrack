@@ -88,7 +88,9 @@ class PomodoroScreen extends ConsumerWidget {
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
                       expand: false,
-                      onPressed: state.running ? controller.pause : controller.start,
+                      onPressed: state.running
+                          ? controller.pause
+                          : controller.start,
                     ),
                     const SizedBox(width: AppSpacing.lg),
                     _RoundAction(

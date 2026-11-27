@@ -23,17 +23,17 @@ class DailyQuote {
   final bool fromCache;
 
   DailyQuote asCached() => DailyQuote(
-        text: text,
-        author: author,
-        fetchedAt: fetchedAt,
-        fromCache: true,
-      );
+    text: text,
+    author: author,
+    fetchedAt: fetchedAt,
+    fromCache: true,
+  );
 
   Map<String, dynamic> toJson() => {
-        'text': text,
-        'author': author,
-        'fetchedAt': fetchedAt.toIso8601String(),
-      };
+    'text': text,
+    'author': author,
+    'fetchedAt': fetchedAt.toIso8601String(),
+  };
 
   static DailyQuote? fromJson(Map<String, dynamic> json) {
     final text = json['text'];
@@ -95,7 +95,9 @@ class QuoteRepository {
     }
     return DailyQuote(
       text: text,
-      author: response.author.trim().isEmpty ? 'Unknown' : response.author.trim(),
+      author: response.author.trim().isEmpty
+          ? 'Unknown'
+          : response.author.trim(),
       fetchedAt: DateTime.now(),
     );
   }
@@ -105,11 +107,12 @@ class QuoteRepository {
       DioExceptionType.connectionError ||
       DioExceptionType.connectionTimeout ||
       DioExceptionType.receiveTimeout ||
-      DioExceptionType.sendTimeout =>
-        const NetworkException('Could not reach the quote service.'),
+      DioExceptionType.sendTimeout => const NetworkException(
+        'Could not reach the quote service.',
+      ),
       DioExceptionType.badResponse => ServerException(
-          'Quote service responded with ${error.response?.statusCode ?? 'an error'}.',
-        ),
+        'Quote service responded with ${error.response?.statusCode ?? 'an error'}.',
+      ),
       _ => const ServerException('Could not load a quote right now.'),
     };
   }

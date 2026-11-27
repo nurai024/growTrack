@@ -11,11 +11,15 @@ import '../../tasks/application/task_providers.dart';
 import 'analytics_providers.dart';
 
 /// Weekly goal completion ratios for the insights engine.
-final goalCompletionProvider = FutureProvider<Map<GoalType, double>>((ref) async {
+final goalCompletionProvider = FutureProvider<Map<GoalType, double>>((
+  ref,
+) async {
   final today = AppDate.today();
   // Depending on the reactive goal stream keeps this fresh after edits.
   await ref.watch(goalHistoryProvider.future);
-  return ref.read(goalRepositoryProvider).completionForRange(
+  return ref
+      .read(goalRepositoryProvider)
+      .completionForRange(
         AppDate.addDays(today, -6),
         AppDate.addDays(today, 1),
       );

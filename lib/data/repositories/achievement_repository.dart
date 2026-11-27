@@ -4,10 +4,7 @@ import '../database/daos/achievement_dao.dart';
 
 /// Achievements plus the streak numbers that drive them.
 class AchievementOverview {
-  const AchievementOverview({
-    required this.achievements,
-    required this.streak,
-  });
+  const AchievementOverview({required this.achievements, required this.streak});
 
   final List<Achievement> achievements;
   final StreakResult streak;

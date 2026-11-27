@@ -12,9 +12,9 @@ final journalEntriesProvider = StreamProvider<List<JournalEntry>>(
 
 final journalEntryForDayProvider =
     StreamProvider.family<JournalEntry?, DateTime>(
-  (ref, day) =>
-      ref.watch(journalRepositoryProvider).watchDay(AppDate.dateOnly(day)),
-);
+      (ref, day) =>
+          ref.watch(journalRepositoryProvider).watchDay(AppDate.dateOnly(day)),
+    );
 
 class JournalEditorState {
   const JournalEditorState({
@@ -30,15 +30,15 @@ class JournalEditorState {
   });
 
   JournalEditorState.blank(DateTime date)
-      : date = AppDate.dateOnly(date),
-        bestMoment = '',
-        learned = '',
-        thoughts = '',
-        reflection = '',
-        isSaving = false,
-        initialised = false,
-        entryId = null,
-        error = null;
+    : date = AppDate.dateOnly(date),
+      bestMoment = '',
+      learned = '',
+      thoughts = '',
+      reflection = '',
+      isSaving = false,
+      initialised = false,
+      entryId = null,
+      error = null;
 
   final DateTime date;
   final String bestMoment;
@@ -82,18 +82,17 @@ class JournalEditorState {
   }
 
   JournalDraft toDraft() => JournalDraft(
-        date: date,
-        bestMoment: bestMoment,
-        learned: learned,
-        thoughts: thoughts,
-        reflection: reflection,
-      );
+    date: date,
+    bestMoment: bestMoment,
+    learned: learned,
+    thoughts: thoughts,
+    reflection: reflection,
+  );
 }
 
 class JournalEditorController extends Notifier<JournalEditorState> {
   @override
-  JournalEditorState build() =>
-      JournalEditorState.blank(AppDate.today());
+  JournalEditorState build() => JournalEditorState.blank(AppDate.today());
 
   void open({required DateTime day, JournalEntry? existing}) {
     final date = AppDate.dateOnly(day);
@@ -122,13 +121,10 @@ class JournalEditorController extends Notifier<JournalEditorState> {
     }
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      final id =
-          await ref.read(journalRepositoryProvider).saveEntry(state.toDraft());
-      state = state.copyWith(
-        isSaving: false,
-        entryId: id,
-        initialised: false,
-      );
+      final id = await ref
+          .read(journalRepositoryProvider)
+          .saveEntry(state.toDraft());
+      state = state.copyWith(isSaving: false, entryId: id, initialised: false);
       return true;
     } on AppException catch (error) {
       state = state.copyWith(isSaving: false, error: error.message);
@@ -140,13 +136,11 @@ class JournalEditorController extends Notifier<JournalEditorState> {
     final id = state.entryId;
     if (id == null) return;
     await ref.read(journalRepositoryProvider).deleteEntry(id);
-    state = JournalEditorState.blank(state.date).copyWith(
-      initialised: false,
-    );
+    state = JournalEditorState.blank(state.date).copyWith(initialised: false);
   }
 }
 
 final journalEditorControllerProvider =
     NotifierProvider<JournalEditorController, JournalEditorState>(
-  JournalEditorController.new,
-);
+      JournalEditorController.new,
+    );

@@ -11,17 +11,17 @@ part 'mood_dao.g.dart';
 class MoodDao extends DatabaseAccessor<AppDatabase> with _$MoodDaoMixin {
   MoodDao(super.db);
 
-  Stream<List<MoodRecord>> watchAll() => (select(moodRecords)
-        ..orderBy([(r) => OrderingTerm(expression: r.date)]))
-      .watch();
+  Stream<List<MoodRecord>> watchAll() => (select(
+    moodRecords,
+  )..orderBy([(r) => OrderingTerm(expression: r.date)])).watch();
 
-  Stream<MoodRecord?> watchForDay(DateTime day) =>
-      (select(moodRecords)..where((r) => r.date.equals(_day(day))))
-          .watchSingleOrNull();
+  Stream<MoodRecord?> watchForDay(DateTime day) => (select(
+    moodRecords,
+  )..where((r) => r.date.equals(_day(day)))).watchSingleOrNull();
 
-  Future<MoodRecord?> findByDay(DateTime day) =>
-      (select(moodRecords)..where((r) => r.date.equals(_day(day))))
-          .getSingleOrNull();
+  Future<MoodRecord?> findByDay(DateTime day) => (select(
+    moodRecords,
+  )..where((r) => r.date.equals(_day(day)))).getSingleOrNull();
 
   Future<void> saveForDay({
     required DateTime day,
@@ -40,8 +40,9 @@ class MoodDao extends DatabaseAccessor<AppDatabase> with _$MoodDaoMixin {
         ),
       );
     } else {
-      await (update(moodRecords)..where((r) => r.id.equals(existing.id)))
-          .write(MoodRecordsCompanion(mood: Value(mood), note: Value(note)));
+      await (update(moodRecords)..where((r) => r.id.equals(existing.id))).write(
+        MoodRecordsCompanion(mood: Value(mood), note: Value(note)),
+      );
     }
   }
 

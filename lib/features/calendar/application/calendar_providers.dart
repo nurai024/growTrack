@@ -42,37 +42,45 @@ class CalendarMonthData {
 /// Joins productivity, mood, journal and task rows for a month.
 final calendarMonthProvider =
     FutureProvider.family<CalendarMonthData, DateTime>((ref, month) async {
-  final target = AppDate.startOfMonth(month);
-  final percentages = await ref.watch(percentagesProvider.future);
-  final moods = await ref.watch(moodDaysProvider.future);
-  final journal = await ref.watch(journalEntriesProvider.future);
-  final tasks = await ref.watch(taskListProvider(const TaskQuery()).future);
+      final target = AppDate.startOfMonth(month);
+      final percentages = await ref.watch(percentagesProvider.future);
+      final moods = await ref.watch(moodDaysProvider.future);
+      final journal = await ref.watch(journalEntriesProvider.future);
+      final tasks = await ref.watch(taskListProvider(const TaskQuery()).future);
 
-  final moodByDay = {for (final mood in moods) AppDate.dateOnly(mood.date): mood};
-  final journalByDay = {
-    for (final entry in journal) AppDate.dateOnly(entry.date): entry,
-  };
+      final moodByDay = {
+        for (final mood in moods) AppDate.dateOnly(mood.date): mood,
+      };
+      final journalByDay = {
+        for (final entry in journal) AppDate.dateOnly(entry.date): entry,
+      };
 
-  final days = <DateTime, CalendarDayData>{};
-  for (var day = 1; day <= AppDate.daysInMonth(target); day++) {
-    final date = DateTime(target.year, target.month, day);
-    final tasksForDay = tasks
-        .where((task) => task.dueDate != null && AppDate.isSameDay(task.dueDate!, date))
-        .toList();
-    final percentage = percentages[date] ?? 0;
-    days[date] = CalendarDayData(
-      date: date,
-      percentage: percentage,
-      tracked: percentages.containsKey(date),
-      taskCount: tasksForDay.length,
-      completedTaskCount: tasksForDay.where((task) => task.isCompleted).length,
-      mood: moodByDay[date],
-      journal: journalByDay[date],
-    );
-  }
+      final days = <DateTime, CalendarDayData>{};
+      for (var day = 1; day <= AppDate.daysInMonth(target); day++) {
+        final date = DateTime(target.year, target.month, day);
+        final tasksForDay = tasks
+            .where(
+              (task) =>
+                  task.dueDate != null &&
+                  AppDate.isSameDay(task.dueDate!, date),
+            )
+            .toList();
+        final percentage = percentages[date] ?? 0;
+        days[date] = CalendarDayData(
+          date: date,
+          percentage: percentage,
+          tracked: percentages.containsKey(date),
+          taskCount: tasksForDay.length,
+          completedTaskCount: tasksForDay
+              .where((task) => task.isCompleted)
+              .length,
+          mood: moodByDay[date],
+          journal: journalByDay[date],
+        );
+      }
 
-  return CalendarMonthData(month: target, days: days);
-});
+      return CalendarMonthData(month: target, days: days);
+    });
 
 /// Month navigation state for the calendar screen.
 class CalendarController extends Notifier<DateTime> {

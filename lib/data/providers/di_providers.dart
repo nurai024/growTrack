@@ -30,38 +30,43 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 // DAOs -----------------------------------------------------------------------
 
-final taskDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).taskDao);
-final productivityDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).productivityDao);
-final moodDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).moodDao);
-final journalDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).journalDao);
-final goalDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).goalDao);
-final achievementDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).achievementDao);
-final settingsDaoProvider =
-    Provider((ref) => ref.watch(databaseProvider).settingsDao);
+final taskDaoProvider = Provider((ref) => ref.watch(databaseProvider).taskDao);
+final productivityDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).productivityDao,
+);
+final moodDaoProvider = Provider((ref) => ref.watch(databaseProvider).moodDao);
+final journalDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).journalDao,
+);
+final goalDaoProvider = Provider((ref) => ref.watch(databaseProvider).goalDao);
+final achievementDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).achievementDao,
+);
+final settingsDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).settingsDao,
+);
 
 // Repositories ---------------------------------------------------------------
 
-final taskRepositoryProvider =
-    Provider((ref) => TaskRepository(ref.watch(taskDaoProvider)));
+final taskRepositoryProvider = Provider(
+  (ref) => TaskRepository(ref.watch(taskDaoProvider)),
+);
 
 final productivityRepositoryProvider = Provider(
   (ref) => ProductivityRepository(ref.watch(productivityDaoProvider)),
 );
 
-final moodRepositoryProvider =
-    Provider((ref) => MoodRepository(ref.watch(moodDaoProvider)));
+final moodRepositoryProvider = Provider(
+  (ref) => MoodRepository(ref.watch(moodDaoProvider)),
+);
 
-final journalRepositoryProvider =
-    Provider((ref) => JournalRepository(ref.watch(journalDaoProvider)));
+final journalRepositoryProvider = Provider(
+  (ref) => JournalRepository(ref.watch(journalDaoProvider)),
+);
 
-final goalRepositoryProvider =
-    Provider((ref) => GoalRepository(ref.watch(goalDaoProvider)));
+final goalRepositoryProvider = Provider(
+  (ref) => GoalRepository(ref.watch(goalDaoProvider)),
+);
 
 final achievementRepositoryProvider = Provider(
   (ref) => AchievementRepository(ref.watch(achievementDaoProvider)),
@@ -92,5 +97,6 @@ final quoteRepositoryProvider = Provider(
 
 // Services -------------------------------------------------------------------
 
-final notificationServiceProvider =
-    Provider<NotificationService>((ref) => NotificationService.instance);
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => NotificationService.instance,
+);

@@ -30,49 +30,56 @@ class GoalDao extends DatabaseAccessor<AppDatabase> with _$GoalDaoMixin {
     final date = _day(day);
     final achieved = goalProgress.achievedHours.sum();
 
-    final query = select(dailyGoals).join([
-      leftOuterJoin(
-        goalProgress,
-        goalProgress.goalId.equalsExp(dailyGoals.id),
-      ),
-    ])
-      ..where(dailyGoals.date.equals(date))
-      ..addColumns([achieved])
-      ..groupBy([dailyGoals.id])
-      ..orderBy([OrderingTerm(expression: dailyGoals.type)]);
+    final query =
+        select(dailyGoals).join([
+            leftOuterJoin(
+              goalProgress,
+              goalProgress.goalId.equalsExp(dailyGoals.id),
+            ),
+          ])
+          ..where(dailyGoals.date.equals(date))
+          ..addColumns([achieved])
+          ..groupBy([dailyGoals.id])
+          ..orderBy([OrderingTerm(expression: dailyGoals.type)]);
 
     return query.watch().map(
-          (rows) => rows
-              .map(
-                (row) => GoalWithProgress(
-                  goal: row.readTable(dailyGoals),
-                  achievedHours: row.read(achieved) ?? 0,
-                ),
-              )
-              .toList(),
-        );
+      (rows) => rows
+          .map(
+            (row) => GoalWithProgress(
+              goal: row.readTable(dailyGoals),
+              achievedHours: row.read(achieved) ?? 0,
+            ),
+          )
+          .toList(),
+    );
   }
 
   Stream<List<GoalWithProgress>> watchAllDays() {
     final achieved = goalProgress.achievedHours.sum();
-    final query = select(dailyGoals).join([
-      leftOuterJoin(goalProgress, goalProgress.goalId.equalsExp(dailyGoals.id)),
-    ])
-      ..addColumns([achieved])
-      ..groupBy([dailyGoals.id])
-      ..orderBy([OrderingTerm(expression: dailyGoals.date, mode: OrderingMode.desc)])
-      ..limit(60);
+    final query =
+        select(dailyGoals).join([
+            leftOuterJoin(
+              goalProgress,
+              goalProgress.goalId.equalsExp(dailyGoals.id),
+            ),
+          ])
+          ..addColumns([achieved])
+          ..groupBy([dailyGoals.id])
+          ..orderBy([
+            OrderingTerm(expression: dailyGoals.date, mode: OrderingMode.desc),
+          ])
+          ..limit(60);
 
     return query.watch().map(
-          (rows) => rows
-              .map(
-                (row) => GoalWithProgress(
-                  goal: row.readTable(dailyGoals),
-                  achievedHours: row.read(achieved) ?? 0,
-                ),
-              )
-              .toList(),
-        );
+      (rows) => rows
+          .map(
+            (row) => GoalWithProgress(
+              goal: row.readTable(dailyGoals),
+              achievedHours: row.read(achieved) ?? 0,
+            ),
+          )
+          .toList(),
+    );
   }
 
   Future<DailyGoal?> findGoal(DateTime day, GoalType type) {
@@ -89,8 +96,9 @@ class GoalDao extends DatabaseAccessor<AppDatabase> with _$GoalDaoMixin {
   }) async {
     final existing = await findGoal(day, type);
     if (existing != null) {
-      await (update(dailyGoals)..where((g) => g.id.equals(existing.id)))
-          .write(DailyGoalsCompanion(targetHours: Value(targetHours)));
+      await (update(dailyGoals)..where((g) => g.id.equals(existing.id))).write(
+        DailyGoalsCompanion(targetHours: Value(targetHours)),
+      );
       return existing.copyWith(targetHours: targetHours);
     }
     final id = await into(dailyGoals).insert(
@@ -165,13 +173,13 @@ class GoalDao extends DatabaseAccessor<AppDatabase> with _$GoalDaoMixin {
     DateTime from,
     DateTime to,
   ) async {
-    final goals = await (select(dailyGoals)
-          ..where(
-            (g) =>
-                g.date.isBiggerOrEqualValue(_day(from)) &
-                g.date.isSmallerThanValue(_day(to)),
-          ))
-        .get();
+    final goals =
+        await (select(dailyGoals)..where(
+              (g) =>
+                  g.date.isBiggerOrEqualValue(_day(from)) &
+                  g.date.isSmallerThanValue(_day(to)),
+            ))
+            .get();
     if (goals.isEmpty) return {};
 
     final achievedSum = goalProgress.achievedHours.sum();

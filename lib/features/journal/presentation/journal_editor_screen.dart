@@ -34,8 +34,7 @@ class JournalEditorScreen extends ConsumerWidget {
           child: AsyncStateView<JournalEntry?>(
             value: ref.watch(journalEntryForDayProvider(day)),
             loadingLabel: 'Loading entry',
-            onRetry: () =>
-                ref.invalidate(journalEntryForDayProvider(day)),
+            onRetry: () => ref.invalidate(journalEntryForDayProvider(day)),
             builder: (existing) => _JournalForm(
               key: ValueKey('journal-${AppDate.isoDay(day)}'),
               day: day,
@@ -74,10 +73,9 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
     _reflection.text = existing?.reflection ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(journalEditorControllerProvider.notifier).open(
-            day: widget.day,
-            existing: widget.existing,
-          );
+      ref
+          .read(journalEditorControllerProvider.notifier)
+          .open(day: widget.day, existing: widget.existing);
     });
   }
 
@@ -101,8 +99,7 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
 
   Future<void> _save() async {
     _sync();
-    final ok =
-        await ref.read(journalEditorControllerProvider.notifier).save();
+    final ok = await ref.read(journalEditorControllerProvider.notifier).save();
     if (!mounted) return;
     if (ok) {
       showAppSnackBar(context, 'Entry saved');

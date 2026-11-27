@@ -17,7 +17,8 @@ abstract final class Routes {
   static String taskEdit(int id) => '/tasks/$id/edit';
 
   /// Journal editor uses the ISO day as a path argument: `/journal/2026-11-26`.
-  static String journalEntry(DateTime date) => '/journal/${AppDate.isoDay(date)}';
+  static String journalEntry(DateTime date) =>
+      '/journal/${AppDate.isoDay(date)}';
 
   static const productivity = '/productivity';
   static const mood = '/mood';

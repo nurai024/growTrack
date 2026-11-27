@@ -14,13 +14,13 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
 
   static const int singletonId = 1;
 
-  Stream<UserSetting?> watchSettings() =>
-      (select(userSettings)..where((s) => s.id.equals(singletonId)))
-          .watchSingleOrNull();
+  Stream<UserSetting?> watchSettings() => (select(
+    userSettings,
+  )..where((s) => s.id.equals(singletonId))).watchSingleOrNull();
 
-  Future<UserSetting?> getSettings() =>
-      (select(userSettings)..where((s) => s.id.equals(singletonId)))
-          .getSingleOrNull();
+  Future<UserSetting?> getSettings() => (select(
+    userSettings,
+  )..where((s) => s.id.equals(singletonId))).getSingleOrNull();
 
   /// Creates the singleton row if it does not exist yet. Safe to call often.
   Future<UserSetting> ensureRow() async {
@@ -55,35 +55,31 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> updateSettings(UserSettingsCompanion changes) async {
     await ensureRow();
-    await (update(userSettings)..where((s) => s.id.equals(singletonId)))
-        .write(changes);
+    await (update(
+      userSettings,
+    )..where((s) => s.id.equals(singletonId))).write(changes);
   }
 
-  Future<void> setTheme(ThemePreference preference) => updateSettings(
-        UserSettingsCompanion(themeMode: Value(preference)),
-      );
+  Future<void> setTheme(ThemePreference preference) =>
+      updateSettings(UserSettingsCompanion(themeMode: Value(preference)));
 
-  Future<void> setUsername(String username) => updateSettings(
-        UserSettingsCompanion(username: Value(username)),
-      );
+  Future<void> setUsername(String username) =>
+      updateSettings(UserSettingsCompanion(username: Value(username)));
 
-  Future<void> setOnboardingDone(bool done) => updateSettings(
-        UserSettingsCompanion(onboardingDone: Value(done)),
-      );
+  Future<void> setOnboardingDone(bool done) =>
+      updateSettings(UserSettingsCompanion(onboardingDone: Value(done)));
 
   Future<void> setReminders({
     bool? tasks,
     bool? journal,
     bool? mood,
     String? time,
-  }) =>
-      updateSettings(
-        UserSettingsCompanion(
-          taskReminders: tasks == null ? const Value.absent() : Value(tasks),
-          journalReminder:
-              journal == null ? const Value.absent() : Value(journal),
-          moodReminder: mood == null ? const Value.absent() : Value(mood),
-          reminderTime: time == null ? const Value.absent() : Value(time),
-        ),
-      );
+  }) => updateSettings(
+    UserSettingsCompanion(
+      taskReminders: tasks == null ? const Value.absent() : Value(tasks),
+      journalReminder: journal == null ? const Value.absent() : Value(journal),
+      moodReminder: mood == null ? const Value.absent() : Value(mood),
+      reminderTime: time == null ? const Value.absent() : Value(time),
+    ),
+  );
 }

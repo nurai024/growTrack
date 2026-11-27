@@ -274,7 +274,7 @@ class _HeadlineCard extends StatelessWidget {
             data.previousAverage == 0
                 ? 'No previous month to compare yet.'
                 : 'Previous month: '
-                    '${Formatters.percent(data.previousAverage, decimals: 1)}',
+                      '${Formatters.percent(data.previousAverage, decimals: 1)}',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -283,10 +283,8 @@ class _HeadlineCard extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: data.average / 100),
               duration: const Duration(milliseconds: 800),
-              builder: (context, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: 10,
-              ),
+              builder: (context, value, _) =>
+                  LinearProgressIndicator(value: value, minHeight: 10),
             ),
           ),
         ],
@@ -392,11 +390,11 @@ class _InsightsList extends ConsumerWidget {
   }
 
   static IconData _iconFor(InsightTone tone) => switch (tone) {
-        InsightTone.positive => Icons.trending_up_rounded,
-        InsightTone.warning => Icons.warning_amber_rounded,
-        InsightTone.tip => Icons.lightbulb_outline_rounded,
-        InsightTone.neutral => Icons.info_outline_rounded,
-      };
+    InsightTone.positive => Icons.trending_up_rounded,
+    InsightTone.warning => Icons.warning_amber_rounded,
+    InsightTone.tip => Icons.lightbulb_outline_rounded,
+    InsightTone.neutral => Icons.info_outline_rounded,
+  };
 
   static Color _colorFor(InsightTone tone, BuildContext context) {
     final colors = context.gtColors;

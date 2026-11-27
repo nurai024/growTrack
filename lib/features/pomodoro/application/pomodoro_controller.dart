@@ -31,14 +31,20 @@ class PomodoroState {
   }
 
   String get label => switch (phase) {
-        PomodoroPhase.focus => 'Focus',
-        PomodoroPhase.shortBreak => 'Short break',
-        PomodoroPhase.longBreak => 'Long break',
-      };
+    PomodoroPhase.focus => 'Focus',
+    PomodoroPhase.shortBreak => 'Short break',
+    PomodoroPhase.longBreak => 'Long break',
+  };
 
   String get clock {
-    final minutes = remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final minutes = remaining.inMinutes
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
+    final seconds = remaining.inSeconds
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
     return '$minutes:$seconds';
   }
 
@@ -56,7 +62,8 @@ class PomodoroState {
       remaining: remaining ?? this.remaining,
       total: total ?? this.total,
       running: running ?? this.running,
-      completedFocusSessions: completedFocusSessions ?? this.completedFocusSessions,
+      completedFocusSessions:
+          completedFocusSessions ?? this.completedFocusSessions,
       focusLength: focusLength ?? this.focusLength,
       breakLength: breakLength ?? this.breakLength,
     );
@@ -121,10 +128,10 @@ class PomodoroController extends Notifier<PomodoroState> {
     if (completed && state.phase == PomodoroPhase.focus) {
       final sessions = state.completedFocusSessions + 1;
       final isLong = sessions % 4 == 0;
-      final nextPhase = isLong ? PomodoroPhase.longBreak : PomodoroPhase.shortBreak;
-      final duration = isLong
-          ? const Duration(minutes: 15)
-          : state.breakLength;
+      final nextPhase = isLong
+          ? PomodoroPhase.longBreak
+          : PomodoroPhase.shortBreak;
+      final duration = isLong ? const Duration(minutes: 15) : state.breakLength;
       state = state.copyWith(
         phase: nextPhase,
         remaining: duration,
@@ -132,9 +139,12 @@ class PomodoroController extends Notifier<PomodoroState> {
         running: false,
         completedFocusSessions: sessions,
       );
-      ref.read(notificationServiceProvider).showReminder(
+      ref
+          .read(notificationServiceProvider)
+          .showReminder(
             title: 'Focus session complete',
-            body: 'Session $sessions done. Take a ${isLong ? 'long' : 'short'} break.',
+            body:
+                'Session $sessions done. Take a ${isLong ? 'long' : 'short'} break.',
             id: 2001,
           );
       return;
@@ -150,10 +160,10 @@ class PomodoroController extends Notifier<PomodoroState> {
   }
 
   Duration _durationFor(PomodoroPhase phase) => switch (phase) {
-        PomodoroPhase.focus => const Duration(minutes: 25),
-        PomodoroPhase.shortBreak => state.breakLength,
-        PomodoroPhase.longBreak => const Duration(minutes: 15),
-      };
+    PomodoroPhase.focus => const Duration(minutes: 25),
+    PomodoroPhase.shortBreak => state.breakLength,
+    PomodoroPhase.longBreak => const Duration(minutes: 15),
+  };
 }
 
 final pomodoroControllerProvider =

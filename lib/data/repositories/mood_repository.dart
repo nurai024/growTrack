@@ -4,11 +4,7 @@ import '../database/daos/mood_dao.dart';
 
 /// A mood entry flattened for the UI and statistics.
 class MoodDay {
-  const MoodDay({
-    required this.date,
-    required this.mood,
-    this.note = '',
-  });
+  const MoodDay({required this.date, required this.mood, this.note = ''});
 
   final DateTime date;
   final MoodType mood;
@@ -70,28 +66,29 @@ class MoodRepository {
   final MoodDao _dao;
 
   Stream<List<MoodDay>> watchAll() => _dao.watchAll().map(
-        (rows) => rows
-            .map((row) => MoodDay(date: row.date, mood: row.mood, note: row.note))
-            .toList(),
-      );
+    (rows) => rows
+        .map((row) => MoodDay(date: row.date, mood: row.mood, note: row.note))
+        .toList(),
+  );
 
   Stream<List<MoodDay>> watchMonth(DateTime month) => watchAll().map(
-        (days) => days
-            .where((day) => AppDate.isSameMonth(day.date, month))
-            .toList(),
-      );
+    (days) =>
+        days.where((day) => AppDate.isSameMonth(day.date, month)).toList(),
+  );
 
-  Stream<MoodDay?> watchDay(DateTime day) => _dao.watchForDay(day).map(
-        (row) =>
-            row == null ? null : MoodDay(date: row.date, mood: row.mood, note: row.note),
+  Stream<MoodDay?> watchDay(DateTime day) => _dao
+      .watchForDay(day)
+      .map(
+        (row) => row == null
+            ? null
+            : MoodDay(date: row.date, mood: row.mood, note: row.note),
       );
 
   Future<void> saveMood({
     required DateTime day,
     required MoodType mood,
     String note = '',
-  }) =>
-      _dao.saveForDay(day: day, mood: mood, note: note);
+  }) => _dao.saveForDay(day: day, mood: mood, note: note);
 
   Future<void> deleteMood(DateTime day) => _dao.deleteForDay(day);
 

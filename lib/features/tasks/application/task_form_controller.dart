@@ -20,15 +20,15 @@ class TaskFormState {
   });
 
   factory TaskFormState.empty() => const TaskFormState(
-        title: '',
-        notes: '',
-        category: TaskCategory.study,
-        priority: TaskPriority.medium,
-        dueDate: null,
-        isSaving: false,
-        error: null,
-        initialised: false,
-      );
+    title: '',
+    notes: '',
+    category: TaskCategory.study,
+    priority: TaskPriority.medium,
+    dueDate: null,
+    isSaving: false,
+    error: null,
+    initialised: false,
+  );
 
   final String title;
   final String notes;
@@ -85,8 +85,10 @@ class TaskFormController extends Notifier<TaskFormState> {
   void initialiseFor(Task? task, {required int? taskId}) {
     if (state.initialised && state.sourceTaskId == taskId) return;
     state = task == null
-        ? TaskFormState.empty()
-            .copyWith(initialised: true, sourceTaskId: taskId)
+        ? TaskFormState.empty().copyWith(
+            initialised: true,
+            sourceTaskId: taskId,
+          )
         : TaskFormState(
             title: task.title,
             notes: task.notes,

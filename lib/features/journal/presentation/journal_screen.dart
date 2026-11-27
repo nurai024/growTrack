@@ -174,8 +174,8 @@ class _TodayCard extends StatelessWidget {
                   todayEntry == null
                       ? 'What was your best moment?'
                       : todayEntry.bestMoment.isEmpty
-                          ? 'Entry saved for today'
-                          : todayEntry.bestMoment,
+                      ? 'Entry saved for today'
+                      : todayEntry.bestMoment,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
