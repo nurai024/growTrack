@@ -152,19 +152,15 @@ class StatsRow extends StatelessWidget {
   }
 
   Widget _divider(BuildContext context) => Container(
-        height: 48,
-        width: 1,
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        color: Theme.of(context).colorScheme.outlineVariant,
-      );
+    height: 48,
+    width: 1,
+    margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+    color: Theme.of(context).colorScheme.outlineVariant,
+  );
 }
 
 class MoodAndGoalsRow extends StatelessWidget {
-  const MoodAndGoalsRow({
-    required this.mood,
-    required this.goals,
-    super.key,
-  });
+  const MoodAndGoalsRow({required this.mood, required this.goals, super.key});
 
   final MoodDay? mood;
   final List<GoalWithProgress> goals;
@@ -176,71 +172,71 @@ class MoodAndGoalsRow extends StatelessWidget {
         ? 0.0
         : goals.fold<double>(0, (sum, goal) => sum + goal.ratio) / goals.length;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: GlassCard(
-            onTap: () => context.push(Routes.mood),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Mood', style: theme.textTheme.bodySmall),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  mood?.mood.emoji ?? '—',
-                  style: const TextStyle(fontSize: 34),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  mood?.mood.label ?? 'Log your mood',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: GlassCard(
+              onTap: () => context.push(Routes.mood),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Mood', style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    mood?.mood.emoji ?? '—',
+                    style: const TextStyle(fontSize: 34),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    mood?.mood.label ?? 'Log your mood',
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: GlassCard(
-            onTap: () => context.push(Routes.goals),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Daily goals', style: theme.textTheme.bodySmall),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  goals.isEmpty ? 'Not set' : '${(overall * 100).round()}%',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: overall),
-                    duration: const Duration(milliseconds: 700),
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 8,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: GlassCard(
+              onTap: () => context.push(Routes.goals),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Daily goals', style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    goals.isEmpty ? 'Not set' : '${(overall * 100).round()}%',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  goals.isEmpty
-                      ? 'Tap to set targets'
-                      : '${goals.where((goal) => goal.ratio >= 1).length} of ${goals.length} complete',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: overall),
+                      duration: const Duration(milliseconds: 700),
+                      builder: (context, value, _) =>
+                          LinearProgressIndicator(value: value, minHeight: 8),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    goals.isEmpty
+                        ? 'Tap to set targets'
+                        : '${goals.where((goal) => goal.ratio >= 1).length} of ${goals.length} complete',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

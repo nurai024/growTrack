@@ -10,7 +10,7 @@ import '../../core/constants/app_constants.dart';
 /// background isolate, so it must not depend on Riverpod or on any widget.
 class NotificationService {
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static final NotificationService instance = NotificationService();
 
@@ -38,9 +38,10 @@ class NotificationService {
     await _plugin.initialize(
       settings: const InitializationSettings(android: android),
     );
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
         AppConstants.notificationChannelId,
@@ -56,8 +57,10 @@ class NotificationService {
   Future<bool> requestPermission() async {
     if (!Platform.isAndroid) return false;
     await init();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     return await android?.requestNotificationsPermission() ?? false;
   }
 
@@ -65,8 +68,10 @@ class NotificationService {
   Future<bool> areNotificationsEnabled() async {
     if (!Platform.isAndroid) return false;
     await init();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     return await android?.areNotificationsEnabled() ?? false;
   }
 

@@ -59,10 +59,10 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
     query.orderBy([
       (t) => OrderingTerm(expression: t.isCompleted, mode: OrderingMode.asc),
       (t) => OrderingTerm(
-            expression: t.dueDate,
-            mode: OrderingMode.asc,
-            nulls: NullsOrder.last,
-          ),
+        expression: t.dueDate,
+        mode: OrderingMode.asc,
+        nulls: NullsOrder.last,
+      ),
       (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.desc),
     ]);
 
@@ -77,8 +77,15 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
 
   Future<int> createTask(TasksCompanion entry) => into(tasks).insert(entry);
 
-  Future<bool> updateTask(TasksCompanion entry) =>
-      update(tasks).replace(entry);
+  /// Partial update by primary key. Using `write` instead of `replace` means
+  /// unchanged columns (such as createdAt) are left untouched.
+  Future<bool> updateTask(TasksCompanion entry) async {
+    if (!entry.id.present) return false;
+    final updated = await (update(
+      tasks,
+    )..where((t) => t.id.equals(entry.id.value))).write(entry);
+    return updated > 0;
+  }
 
   Future<int> deleteTask(int id) =>
       (delete(tasks)..where((t) => t.id.equals(id))).go();

@@ -122,8 +122,9 @@ class _AvatarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final initial =
-        (username == null || username!.isEmpty) ? 'G' : username![0].toUpperCase();
+    final initial = (username == null || username!.isEmpty)
+        ? 'G'
+        : username![0].toUpperCase();
     return Semantics(
       button: true,
       label: 'Open profile',
