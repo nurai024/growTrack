@@ -7,6 +7,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/app_date.dart';
+import '../../domain/reminder_policy.dart';
 import '../../domain/streak_calculator.dart';
 import '../database/app_database.dart';
 import 'notification_service.dart';
@@ -28,9 +29,13 @@ class BackgroundService {
     await Workmanager().initialize(backgroundCallbackDispatcher);
   }
 
-  /// Registers the periodic background check. 15 minutes is Android's minimum
-  /// periodic interval; it is used here so a live demo can show the job firing
-  /// while the app is closed.
+  /// Registers the periodic background check.
+  ///
+  /// 15 minutes is Android's minimum periodic interval. This job is only a
+  /// coarse *check*: it is never used as a countdown, and
+  /// [ReminderPolicy] ensures the user's chosen time and once-per-day limit are
+  /// respected. `keep` preserves the existing schedule across app launches
+  /// instead of resetting the first-run delay every time.
   static Future<void> registerDailyReminder() async {
     if (!_supported) return;
     await Workmanager().registerPeriodicTask(
@@ -38,7 +43,7 @@ class BackgroundService {
       AppConstants.dailyReminderTask,
       frequency: const Duration(minutes: 15),
       initialDelay: const Duration(minutes: 1),
-      existingWorkPolicy: ExistingPeriodicWorkPolicy.replace,
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
       constraints: Constraints(networkType: NetworkType.notRequired),
     );
   }
@@ -76,33 +81,45 @@ class BackgroundService {
         streak.totalProductiveDays,
       );
 
-      // 2. Notification based on the user's preferences.
+      // 2. Daily reminder, governed by the user's chosen time and a per-category
+      // once-per-day marker so a 15-minute check cannot spam the user.
+      final now = DateTime.now();
       final today = AppDate.today();
+      final isoToday = AppDate.isoDay(today);
       final openTasks = await db.taskDao.openTasksDueWithin(2);
       final journal = await db.journalDao.findByDay(today);
       final mood = await db.moodDao.findByDay(today);
 
+      final sentToday = <ReminderCategory>{
+        for (final category in ReminderCategory.values)
+          if (prefs.getString(AppConstants.reminderSentKey(category.name)) ==
+              isoToday)
+            category,
+      };
+
+      final decision = ReminderPolicy.decide(
+        now: now,
+        reminderTime: settings.reminderTime,
+        tasksEnabled: settings.taskReminders,
+        journalEnabled: settings.journalReminder,
+        moodEnabled: settings.moodReminder,
+        openTasksDueSoon: openTasks.length,
+        journalLogged: journal != null,
+        moodLogged: mood != null,
+        sentToday: sentToday,
+      );
+
       final notifications = NotificationService.instance;
-      if (settings.taskReminders && openTasks.isNotEmpty) {
-        final label = openTasks.length == 1
-            ? '"${openTasks.first.title}" is waiting.'
-            : '${openTasks.length} tasks are due soon.';
+      if (decision.shouldSend &&
+          await notifications.areNotificationsEnabled()) {
         await notifications.showReminder(
-          title: 'Today\'s focus',
-          body: label,
+          title: decision.title!,
+          body: decision.body!,
           id: 1001,
         );
-      } else if (settings.journalReminder && journal == null) {
-        await notifications.showReminder(
-          title: 'Memorable moment of the day',
-          body: 'Take two minutes to capture what you learned today.',
-          id: 1002,
-        );
-      } else if (settings.moodReminder && mood == null) {
-        await notifications.showReminder(
-          title: 'How are you feeling?',
-          body: 'Log your mood to keep your statistics accurate.',
-          id: 1003,
+        await prefs.setString(
+          AppConstants.reminderSentKey(decision.category!.name),
+          isoToday,
         );
       }
 
@@ -114,10 +131,7 @@ class BackgroundService {
         );
       }
 
-      await prefs.setString(
-        AppConstants.prefLastNotificationDate,
-        AppDate.isoDay(DateTime.now()),
-      );
+      await prefs.setString(AppConstants.prefLastNotificationDate, isoToday);
       return true;
     } finally {
       await db.close();

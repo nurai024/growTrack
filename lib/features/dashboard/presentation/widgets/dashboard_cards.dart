@@ -108,55 +108,53 @@ class StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.gtColors;
+    final tiles = <Widget>[
+      StatTile(
+        label: 'Useful hours',
+        value: Formatters.hours(snapshot.usefulHours),
+        icon: Icons.timelapse_rounded,
+        accent: colors.accentGradient.first,
+      ),
+      StatTile(
+        label: 'Done today',
+        value: '${snapshot.completedTasksToday}',
+        icon: Icons.task_alt_rounded,
+        accent: colors.success,
+      ),
+      StatTile(
+        label: 'Day streak',
+        value: '${snapshot.streak.current}',
+        icon: Icons.local_fire_department_rounded,
+        accent: colors.warning,
+      ),
+      StatTile(
+        label: 'Open tasks',
+        value: '${snapshot.openTasks}',
+        icon: Icons.pending_actions_rounded,
+        accent: colors.moodColors[1]!,
+      ),
+    ];
+
+    // Two columns on phones, one on very narrow surfaces. This keeps labels
+    // readable with large text scaling and in split-screen instead of squeezing
+    // four tiles into one unreadable row.
     return GlassCard(
-      child: Row(
-        children: [
-          Expanded(
-            child: StatTile(
-              label: 'Useful hours',
-              value: Formatters.hours(snapshot.usefulHours),
-              icon: Icons.timelapse_rounded,
-              accent: colors.accentGradient.first,
-            ),
-          ),
-          _divider(context),
-          Expanded(
-            child: StatTile(
-              label: 'Done today',
-              value: '${snapshot.completedTasksToday}',
-              icon: Icons.task_alt_rounded,
-              accent: colors.success,
-            ),
-          ),
-          _divider(context),
-          Expanded(
-            child: StatTile(
-              label: 'Day streak',
-              value: '${snapshot.streak.current}',
-              icon: Icons.local_fire_department_rounded,
-              accent: colors.warning,
-            ),
-          ),
-          _divider(context),
-          Expanded(
-            child: StatTile(
-              label: 'Open tasks',
-              value: '${snapshot.openTasks}',
-              icon: Icons.pending_actions_rounded,
-              accent: context.gtColors.moodColors[1]!,
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth < 320 ? 1 : 2;
+          final tileWidth =
+              (constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns;
+          return Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.md,
+            children: [
+              for (final tile in tiles) SizedBox(width: tileWidth, child: tile),
+            ],
+          );
+        },
       ),
     );
   }
-
-  Widget _divider(BuildContext context) => Container(
-    height: 48,
-    width: 1,
-    margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-    color: Theme.of(context).colorScheme.outlineVariant,
-  );
 }
 
 class MoodAndGoalsRow extends StatelessWidget {

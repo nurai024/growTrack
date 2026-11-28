@@ -179,9 +179,9 @@ class _SummaryCard extends StatelessWidget {
                   label: 'Month average',
                   value: Formatters.percent(summary.monthAverage),
                   icon: Icons.calendar_month_rounded,
-                  caption: summary.previousMonthAverage > 0
-                      ? '${Formatters.signedPercent(summary.monthGrowth)} vs last month'
-                      : null,
+                  caption: summary.monthGrowth == null
+                      ? 'No previous month yet'
+                      : '${Formatters.signedPercent(summary.monthGrowth!)} vs last month',
                 ),
               ),
               Expanded(
@@ -246,12 +246,7 @@ class _TrackerFormState extends ConsumerState<_TrackerForm> {
 
   Future<void> _save() async {
     final controller = ref.read(productivityControllerProvider.notifier);
-    controller
-      ..setUseful(double.tryParse(_useful.text.replaceAll(',', '.')) ?? 0)
-      ..setUnproductive(
-        double.tryParse(_unproductive.text.replaceAll(',', '.')) ?? 0,
-      )
-      ..setNote(_note.text);
+    controller.setNote(_note.text);
     final saved = await controller.save();
     if (!mounted) return;
     final state = ref.read(productivityControllerProvider);
@@ -279,9 +274,10 @@ class _TrackerFormState extends ConsumerState<_TrackerForm> {
                   label: 'Useful hours',
                   hint: '0',
                   color: context.gtColors.success,
+                  errorText: state.usefulError,
                   onChanged: (value) => ref
                       .read(productivityControllerProvider.notifier)
-                      .setUseful(value),
+                      .setUsefulInput(value),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -291,9 +287,10 @@ class _TrackerFormState extends ConsumerState<_TrackerForm> {
                   label: 'Unproductive',
                   hint: '0',
                   color: context.gtColors.danger,
+                  errorText: state.unproductiveError,
                   onChanged: (value) => ref
                       .read(productivityControllerProvider.notifier)
-                      .setUnproductive(value),
+                      .setUnproductiveInput(value),
                 ),
               ),
             ],
@@ -362,13 +359,15 @@ class _HourField extends StatelessWidget {
     required this.hint,
     required this.color,
     required this.onChanged,
+    this.errorText,
   });
 
   final TextEditingController controller;
   final String label;
   final String hint;
   final Color color;
-  final ValueChanged<double> onChanged;
+  final ValueChanged<String> onChanged;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -393,9 +392,12 @@ class _HourField extends StatelessWidget {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
           ],
-          decoration: InputDecoration(hintText: hint, suffixText: 'h'),
-          onChanged: (value) =>
-              onChanged(double.tryParse(value.replaceAll(',', '.')) ?? 0),
+          decoration: InputDecoration(
+            hintText: hint,
+            suffixText: 'h',
+            errorText: errorText,
+          ),
+          onChanged: onChanged,
         ),
       ],
     );

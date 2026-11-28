@@ -1,3 +1,4 @@
+import '../../core/constants/app_constants.dart';
 import '../../domain/streak_calculator.dart';
 import '../database/app_database.dart';
 import '../database/daos/achievement_dao.dart';
@@ -32,11 +33,9 @@ class AchievementRepository {
     DateTime? today,
   }) {
     final productiveDays = dailyPercentages.entries
-        .where((entry) => entry.value >= _threshold)
+        .where((entry) => entry.value >= AppConstants.productiveDayThreshold)
         .map((entry) => entry.key)
         .toSet();
     return StreakCalculator.compute(productiveDays, today: today);
   }
-
-  static const double _threshold = 60;
 }

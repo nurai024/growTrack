@@ -82,8 +82,13 @@ class DailyGoals extends Table {
   ];
 }
 
-/// Logged progress against a [DailyGoals] row. Demonstrates a real foreign key
-/// with cascade delete.
+/// One logged activity session against a [DailyGoals] row.
+///
+/// Progress is stored as individual sessions and the day total is the sum of
+/// them, so several sessions accumulate instead of overwriting each other.
+/// [sessionKey] is an idempotency key: retrying the same user action cannot
+/// insert the session twice. Legacy rows predating the key keep a null value
+/// and still count towards the total.
 @DataClassName('GoalProgressEntry')
 class GoalProgress extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -91,6 +96,7 @@ class GoalProgress extends Table {
       integer().references(DailyGoals, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get date => dateTime()();
   RealColumn get achievedHours => real()();
+  TextColumn get sessionKey => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 }
 

@@ -47,13 +47,14 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _enableForeignKeys();
+      await _createIndexes();
       await achievementDao.seedDefaults();
       await settingsDao.ensureRow();
     },
@@ -62,6 +63,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(userSettings, userSettings.reminderTime);
       }
+      // Version 3 added goal-progress session identity plus query indexes.
+      // Existing progress rows keep a null session key and remain part of
+      // their goal total; the unique index only covers keyed sessions, so it
+      // cannot reject any pre-existing data.
+      if (from < 3) {
+        await m.addColumn(goalProgress, goalProgress.sessionKey);
+      }
+      await _createIndexes();
     },
     beforeOpen: (details) async {
       await _enableForeignKeys();
@@ -73,6 +82,34 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _enableForeignKeys() =>
       customStatement('PRAGMA foreign_keys = ON;');
+
+  /// Indexes used by list, calendar, search and analytics queries. They are
+  /// created with `IF NOT EXISTS` so both fresh installs and upgrades can call
+  /// this safely.
+  Future<void> _createIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_tasks_due_date '
+          'ON tasks(due_date)',
+      'CREATE INDEX IF NOT EXISTS idx_tasks_is_completed '
+          'ON tasks(is_completed)',
+      'CREATE INDEX IF NOT EXISTS idx_tasks_completed_at '
+          'ON tasks(completed_at)',
+      'CREATE INDEX IF NOT EXISTS idx_goal_progress_goal '
+          'ON goal_progress(goal_id)',
+      'CREATE INDEX IF NOT EXISTS idx_goal_progress_date '
+          'ON goal_progress(date)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_goal_progress_session '
+          'ON goal_progress(goal_id, session_key) '
+          'WHERE session_key IS NOT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_mood_records_date '
+          'ON mood_records(date)',
+      'CREATE INDEX IF NOT EXISTS idx_journal_entries_date '
+          'ON journal_entries(date)',
+    ];
+    for (final statement in statements) {
+      await customStatement(statement);
+    }
+  }
 
   /// Deletes all tracked statistics but keeps profile and settings.
   Future<void> resetStatistics() => transaction(() async {

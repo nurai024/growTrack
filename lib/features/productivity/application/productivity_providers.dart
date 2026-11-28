@@ -1,14 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/providers/clock_providers.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../data/providers/di_providers.dart';
 import '../../../data/repositories/productivity_repository.dart';
 import '../../../domain/level_system.dart';
 import '../../../domain/productivity_calculator.dart';
 
-/// Injectable clock so summaries can be tested deterministically.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+/// Injectable clock so summaries can be tested deterministically. It follows
+/// the shared day tick, which means summaries roll over at midnight instead of
+/// freezing on the day the app was opened.
+final clockProvider = Provider<DateTime Function()>((ref) {
+  final today = ref.watch(todayProvider);
+  return () => today;
+});
 
 final productivityDaysProvider = StreamProvider<List<ProductivityDay>>(
   (ref) => ref.watch(productivityRepositoryProvider).watchAll(),
@@ -53,7 +59,9 @@ class ProductivitySummary {
   final int trackedDays;
   final DateTime month;
 
-  double get monthGrowth => ProductivityCalculator.growth(
+  /// Null when the previous month has no data, so the UI can avoid inventing
+  /// a percentage from a zero baseline.
+  double? get monthGrowth => ProductivityCalculator.growth(
     current: monthAverage,
     previous: previousMonthAverage,
   );
@@ -120,19 +128,30 @@ final productivityMonthSeriesProvider =
 class ProductivityFormState {
   const ProductivityFormState({
     required this.date,
-    required this.usefulHours,
-    required this.unproductiveHours,
+    required this.usefulInput,
+    required this.unproductiveInput,
     required this.note,
     required this.isSaving,
+    this.usefulError,
+    this.unproductiveError,
     this.error,
   });
 
   final DateTime date;
-  final double usefulHours;
-  final double unproductiveHours;
+
+  /// Raw text exactly as typed, so an empty field can be distinguished from a
+  /// deliberate zero and unparseable input is never silently saved as 0.
+  final String usefulInput;
+  final String unproductiveInput;
   final String note;
   final bool isSaving;
+  final String? usefulError;
+  final String? unproductiveError;
   final String? error;
+
+  double get usefulHours => parseHours(usefulInput) ?? 0;
+
+  double get unproductiveHours => parseHours(unproductiveInput) ?? 0;
 
   double get percentage => ProductivityCalculator.percentage(
     usefulHours: usefulHours,
@@ -143,32 +162,60 @@ class ProductivityFormState {
 
   ProductivityFormState copyWith({
     DateTime? date,
-    double? usefulHours,
-    double? unproductiveHours,
+    String? usefulInput,
+    String? unproductiveInput,
     String? note,
     bool? isSaving,
+    String? usefulError,
+    String? unproductiveError,
     String? error,
+    bool clearFieldErrors = false,
     bool clearError = false,
   }) {
     return ProductivityFormState(
       date: date ?? this.date,
-      usefulHours: usefulHours ?? this.usefulHours,
-      unproductiveHours: unproductiveHours ?? this.unproductiveHours,
+      usefulInput: usefulInput ?? this.usefulInput,
+      unproductiveInput: unproductiveInput ?? this.unproductiveInput,
       note: note ?? this.note,
       isSaving: isSaving ?? this.isSaving,
+      usefulError: clearFieldErrors
+          ? usefulError
+          : (usefulError ?? this.usefulError),
+      unproductiveError: clearFieldErrors
+          ? unproductiveError
+          : (unproductiveError ?? this.unproductiveError),
       error: clearError ? null : (error ?? this.error),
     );
   }
+
+  /// Empty input is "not provided" (null); non-numeric input is invalid and
+  /// reported separately by [inputError].
+  static double? parseHours(String raw) {
+    final text = raw.trim().replaceAll(',', '.');
+    if (text.isEmpty) return null;
+    return double.tryParse(text);
+  }
+
+  static String? inputError(String raw) {
+    if (raw.trim().isEmpty) return null;
+    final value = parseHours(raw);
+    if (value == null) return 'Enter a number';
+    if (value.isNaN || value.isInfinite || value < 0) {
+      return 'Must be 0 or more';
+    }
+    if (value > 24) return 'Max 24 hours';
+    return null;
+  }
 }
 
-/// Owns the tracker form. Hours are validated in the repository; this class
-/// only reports the failure to the UI.
+/// Owns the tracker form and performs user-facing validation before the
+/// repository is called. The repository still validates independently.
 class ProductivityController extends Notifier<ProductivityFormState> {
   @override
   ProductivityFormState build() => ProductivityFormState(
     date: AppDate.today(),
-    usefulHours: 0,
-    unproductiveHours: 0,
+    usefulInput: '',
+    unproductiveInput: '',
     note: '',
     isSaving: false,
   );
@@ -176,32 +223,75 @@ class ProductivityController extends Notifier<ProductivityFormState> {
   void open({required DateTime day, ProductivityDay? existing}) {
     state = ProductivityFormState(
       date: AppDate.dateOnly(day),
-      usefulHours: existing?.usefulHours ?? 0,
-      unproductiveHours: existing?.unproductiveHours ?? 0,
+      usefulInput: existing == null ? '' : _format(existing.usefulHours),
+      unproductiveInput: existing == null
+          ? ''
+          : _format(existing.unproductiveHours),
       note: existing?.note ?? '',
       isSaving: false,
     );
   }
 
-  void setUseful(double value) =>
-      state = state.copyWith(usefulHours: value, clearError: true);
+  void setUsefulInput(String value) => state = state.copyWith(
+    usefulInput: value,
+    usefulError: ProductivityFormState.inputError(value),
+    clearFieldErrors: true,
+    clearError: true,
+  );
 
-  void setUnproductive(double value) =>
-      state = state.copyWith(unproductiveHours: value, clearError: true);
+  void setUnproductiveInput(String value) => state = state.copyWith(
+    unproductiveInput: value,
+    unproductiveError: ProductivityFormState.inputError(value),
+    clearFieldErrors: true,
+    clearError: true,
+  );
 
   void setNote(String value) => state = state.copyWith(note: value);
 
   void setDate(DateTime value) => state = state.copyWith(date: value);
 
   Future<bool> save() async {
+    if (state.isSaving) return false;
+
+    final usefulError = ProductivityFormState.inputError(state.usefulInput);
+    final unproductiveError = ProductivityFormState.inputError(
+      state.unproductiveInput,
+    );
+    if (usefulError != null || unproductiveError != null) {
+      state = state.copyWith(
+        usefulError: usefulError,
+        unproductiveError: unproductiveError,
+        clearFieldErrors: true,
+        error: 'Fix the highlighted fields before saving.',
+      );
+      return false;
+    }
+
+    final useful = ProductivityFormState.parseHours(state.usefulInput);
+    final unproductive = ProductivityFormState.parseHours(
+      state.unproductiveInput,
+    );
+    if (useful == null && unproductive == null) {
+      state = state.copyWith(
+        error: 'Enter at least one tracked hour before saving.',
+      );
+      return false;
+    }
+    if ((useful ?? 0) + (unproductive ?? 0) <= 0) {
+      state = state.copyWith(
+        error: 'A saved day needs at least one hour greater than zero.',
+      );
+      return false;
+    }
+
     state = state.copyWith(isSaving: true, clearError: true);
     try {
       await ref
           .read(productivityRepositoryProvider)
           .saveDay(
             day: state.date,
-            usefulHours: state.usefulHours,
-            unproductiveHours: state.unproductiveHours,
+            usefulHours: useful ?? 0,
+            unproductiveHours: unproductive ?? 0,
             note: state.note,
           );
       state = state.copyWith(isSaving: false);
@@ -214,8 +304,18 @@ class ProductivityController extends Notifier<ProductivityFormState> {
 
   Future<void> delete() async {
     await ref.read(productivityRepositoryProvider).deleteDay(state.date);
-    state = state.copyWith(usefulHours: 0, unproductiveHours: 0, note: '');
+    state = state.copyWith(
+      usefulInput: '',
+      unproductiveInput: '',
+      note: '',
+      clearFieldErrors: true,
+      clearError: true,
+    );
   }
+
+  static String _format(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toString();
 }
 
 final productivityControllerProvider =

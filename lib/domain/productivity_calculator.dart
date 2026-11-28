@@ -1,11 +1,20 @@
 import '../core/utils/app_date.dart';
 
 /// A single day/value pair used by charts and statistics.
+///
+/// [hasData] distinguishes a day without a record from a day whose tracked
+/// value really is zero. Charts use it to leave a gap instead of drawing a
+/// false zero.
 class DailyMetric {
-  const DailyMetric({required this.date, required this.value});
+  const DailyMetric({
+    required this.date,
+    required this.value,
+    this.hasData = true,
+  });
 
   final DateTime date;
   final double value;
+  final bool hasData;
 }
 
 /// All productivity arithmetic lives here so it can be unit tested without a
@@ -38,10 +47,11 @@ abstract final class ProductivityCalculator {
 
   /// Relative growth between two periods.
   ///
-  /// A previous value of 0 yields 100% when the current value is positive and
-  /// 0% when both are zero, which avoids an infinite result.
-  static double growth({required double current, required double previous}) {
-    if (previous <= 0) return current > 0 ? 100 : 0;
+  /// Returns null when there is no previous baseline, because growth from zero
+  /// is undefined and reporting +100% would invent a trend that the data does
+  /// not support. Callers must show a "no comparison yet" state instead.
+  static double? growth({required double current, required double previous}) {
+    if (previous <= 0) return null;
     return ((current - previous) / previous) * 100;
   }
 
@@ -72,8 +82,9 @@ abstract final class ProductivityCalculator {
     return average(values);
   }
 
-  /// Ordered series for a single calendar month, including zero-value days so
-  /// a chart shows the real shape of the month.
+  /// Ordered series for a single calendar month. Every day in the month is
+  /// present so the axis is stable, and `hasData` records whether that day
+  /// actually had a tracked entry.
   static List<DailyMetric> monthSeries(
     Map<DateTime, double> dailyPercentages,
     DateTime month,
@@ -81,11 +92,12 @@ abstract final class ProductivityCalculator {
     final days = AppDate.daysInMonth(month);
     return List<DailyMetric>.generate(days, (index) {
       final day = DateTime(month.year, month.month, index + 1);
-      return DailyMetric(date: day, value: dailyPercentages[day] ?? 0);
+      final value = dailyPercentages[day];
+      return DailyMetric(date: day, value: value ?? 0, hasData: value != null);
     });
   }
 
-  /// Seven day rolling series ending today.
+  /// Seven day rolling series ending today, with gaps kept for missing days.
   static List<DailyMetric> weekSeries(
     Map<DateTime, double> dailyPercentages,
     DateTime today,
@@ -93,7 +105,8 @@ abstract final class ProductivityCalculator {
     final start = AppDate.startOfWeek(today);
     return List<DailyMetric>.generate(7, (index) {
       final day = AppDate.addDays(start, index);
-      return DailyMetric(date: day, value: dailyPercentages[day] ?? 0);
+      final value = dailyPercentages[day];
+      return DailyMetric(date: day, value: value ?? 0, hasData: value != null);
     });
   }
 

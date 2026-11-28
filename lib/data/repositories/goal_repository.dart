@@ -30,9 +30,12 @@ class GoalRepository {
     return _dao.setTarget(day: day, type: type, targetHours: targetHours);
   }
 
+  /// Logs one activity session. [sessionKey] makes a retried log idempotent;
+  /// omit it only for callers that genuinely want another additive session.
   Future<void> logProgress({
     required GoalWithProgress goal,
     required double hours,
+    String? sessionKey,
   }) {
     if (hours.isNaN || hours.isInfinite) {
       throw const ValidationException('Hours must be a number.');
@@ -40,7 +43,20 @@ class GoalRepository {
     if (hours < 0) {
       throw const ValidationException('Hours cannot be negative.');
     }
-    return _dao.addProgress(goal: goal.goal, hoursToAdd: hours);
+    return _dao.addProgress(
+      goal: goal.goal,
+      hoursToAdd: hours,
+      sessionKey: sessionKey,
+    );
+  }
+
+  /// Unique key for one user-initiated progress log. Timestamp plus counter
+  /// keeps keys ordered and collision-free even within the same millisecond.
+  static int _sessionCounter = 0;
+
+  static String newSessionKey() {
+    _sessionCounter++;
+    return '${DateTime.now().microsecondsSinceEpoch}-$_sessionCounter';
   }
 
   Future<void> setProgress({

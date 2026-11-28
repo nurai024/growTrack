@@ -14,6 +14,7 @@ import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../achievements/application/achievement_providers.dart';
 import '../../authentication/application/session_controller.dart';
+import '../../dashboard/application/dashboard_providers.dart';
 import '../../mood/application/mood_providers.dart';
 import '../../productivity/application/productivity_providers.dart';
 import '../application/settings_providers.dart';
@@ -408,7 +409,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!confirmed) return;
     await ref.read(settingsRepositoryProvider).resetEverything();
     if (!mounted) return;
+    // The reset removed the stored theme preference and the settings row, so
+    // the live controllers must be rebuilt from the cleared stores.
+    ref.invalidate(themeControllerProvider);
+    ref.invalidate(settingsStreamProvider);
     ref.invalidate(sessionProvider);
+    _refreshData();
     await ref.read(sessionProvider.notifier).logout();
   }
 
@@ -453,6 +459,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(productivityDaysProvider);
     ref.invalidate(moodDaysProvider);
     ref.invalidate(achievementsProvider);
+    ref.invalidate(dashboardProvider);
   }
 }
 

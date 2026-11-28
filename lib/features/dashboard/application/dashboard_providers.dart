@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/clock_providers.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../data/providers/di_providers.dart';
 import '../../../data/repositories/achievement_repository.dart';
@@ -48,7 +49,7 @@ class DashboardSnapshot {
 }
 
 final completedTasksTodayProvider = StreamProvider<int>((ref) {
-  final today = AppDate.today();
+  final today = ref.watch(todayProvider);
   return ref
       .watch(taskRepositoryProvider)
       .watchCompletedBetween(today, AppDate.addDays(today, 1))
@@ -56,7 +57,7 @@ final completedTasksTodayProvider = StreamProvider<int>((ref) {
 });
 
 final dashboardProvider = FutureProvider<DashboardSnapshot>((ref) async {
-  final today = AppDate.today();
+  final today = ref.watch(todayProvider);
   final days = await ref.watch(productivityDaysProvider.future);
   final percentages = ProductivityRepository.dayPercentages(days);
   final completedToday = await ref.watch(completedTasksTodayProvider.future);
@@ -64,7 +65,7 @@ final dashboardProvider = FutureProvider<DashboardSnapshot>((ref) async {
   final mood = await ref.watch(moodDayProvider(today).future);
   final goals = await ref.watch(goalsForDayProvider(today).future);
 
-  final streak = AchievementRepository.streakFor(percentages);
+  final streak = AchievementRepository.streakFor(percentages, today: today);
 
   ProductivityDay? todayRecord;
   for (final day in days) {

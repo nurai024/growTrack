@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/clock_providers.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -28,7 +29,8 @@ class DashboardScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final session = ref.watch(sessionProvider);
     final snapshot = ref.watch(dashboardProvider);
-    final now = DateTime.now();
+    final day = ref.watch(todayProvider);
+    final hour = DateTime.now().hour;
 
     return Scaffold(
       body: GrowBackground(
@@ -60,7 +62,7 @@ class DashboardScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _greeting(now.hour),
+                              _greeting(hour),
                               style: theme.textTheme.bodySmall,
                             ),
                             Text(
@@ -69,7 +71,7 @@ class DashboardScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              Formatters.fullDate(now),
+                              Formatters.fullDate(day),
                               style: theme.textTheme.bodySmall,
                             ),
                           ],

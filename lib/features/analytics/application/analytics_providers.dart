@@ -39,7 +39,9 @@ class AnalyticsData {
   final DateTime month;
   final double average;
   final double previousAverage;
-  final double growth;
+
+  /// Null when the previous month has no records to compare against.
+  final double? growth;
   final DailyMetric? bestDay;
   final DailyMetric? worstDay;
   final double totalUsefulHours;
@@ -143,7 +145,8 @@ List<DailyMetric> _usefulSeries(List<ProductivityDay> days, DateTime month) {
   };
   return List<DailyMetric>.generate(AppDate.daysInMonth(month), (index) {
     final date = DateTime(month.year, month.month, index + 1);
-    return DailyMetric(date: date, value: byDay[date] ?? 0);
+    final value = byDay[date];
+    return DailyMetric(date: date, value: value ?? 0, hasData: value != null);
   });
 }
 

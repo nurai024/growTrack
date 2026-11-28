@@ -51,11 +51,18 @@ class GoalsController extends Notifier<GoalActionState> {
     required GoalWithProgress goal,
     required double hours,
   }) async {
+    // Ignore taps that arrive while the previous log is still being written so
+    // an accidental double tap cannot create two sessions.
+    if (state.busy) return false;
     state = const GoalActionState(busy: true);
     try {
       await ref
           .read(goalRepositoryProvider)
-          .logProgress(goal: goal, hours: hours);
+          .logProgress(
+            goal: goal,
+            hours: hours,
+            sessionKey: GoalRepository.newSessionKey(),
+          );
       state = const GoalActionState(message: 'Progress saved');
       return true;
     } on AppException catch (error) {

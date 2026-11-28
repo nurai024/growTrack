@@ -2290,6 +2290,17 @@ class $GoalProgressTable extends GoalProgress
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sessionKeyMeta = const VerificationMeta(
+    'sessionKey',
+  );
+  @override
+  late final GeneratedColumn<String> sessionKey = GeneratedColumn<String>(
+    'session_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2307,6 +2318,7 @@ class $GoalProgressTable extends GoalProgress
     goalId,
     date,
     achievedHours,
+    sessionKey,
     createdAt,
   ];
   @override
@@ -2351,6 +2363,12 @@ class $GoalProgressTable extends GoalProgress
     } else if (isInserting) {
       context.missing(_achievedHoursMeta);
     }
+    if (data.containsKey('session_key')) {
+      context.handle(
+        _sessionKeyMeta,
+        sessionKey.isAcceptableOrUnknown(data['session_key']!, _sessionKeyMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2384,6 +2402,10 @@ class $GoalProgressTable extends GoalProgress
         DriftSqlType.double,
         data['${effectivePrefix}achieved_hours'],
       )!,
+      sessionKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_key'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2403,12 +2425,14 @@ class GoalProgressEntry extends DataClass
   final int goalId;
   final DateTime date;
   final double achievedHours;
+  final String? sessionKey;
   final DateTime createdAt;
   const GoalProgressEntry({
     required this.id,
     required this.goalId,
     required this.date,
     required this.achievedHours,
+    this.sessionKey,
     required this.createdAt,
   });
   @override
@@ -2418,6 +2442,9 @@ class GoalProgressEntry extends DataClass
     map['goal_id'] = Variable<int>(goalId);
     map['date'] = Variable<DateTime>(date);
     map['achieved_hours'] = Variable<double>(achievedHours);
+    if (!nullToAbsent || sessionKey != null) {
+      map['session_key'] = Variable<String>(sessionKey);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2428,6 +2455,9 @@ class GoalProgressEntry extends DataClass
       goalId: Value(goalId),
       date: Value(date),
       achievedHours: Value(achievedHours),
+      sessionKey: sessionKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionKey),
       createdAt: Value(createdAt),
     );
   }
@@ -2442,6 +2472,7 @@ class GoalProgressEntry extends DataClass
       goalId: serializer.fromJson<int>(json['goalId']),
       date: serializer.fromJson<DateTime>(json['date']),
       achievedHours: serializer.fromJson<double>(json['achievedHours']),
+      sessionKey: serializer.fromJson<String?>(json['sessionKey']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2453,6 +2484,7 @@ class GoalProgressEntry extends DataClass
       'goalId': serializer.toJson<int>(goalId),
       'date': serializer.toJson<DateTime>(date),
       'achievedHours': serializer.toJson<double>(achievedHours),
+      'sessionKey': serializer.toJson<String?>(sessionKey),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2462,12 +2494,14 @@ class GoalProgressEntry extends DataClass
     int? goalId,
     DateTime? date,
     double? achievedHours,
+    Value<String?> sessionKey = const Value.absent(),
     DateTime? createdAt,
   }) => GoalProgressEntry(
     id: id ?? this.id,
     goalId: goalId ?? this.goalId,
     date: date ?? this.date,
     achievedHours: achievedHours ?? this.achievedHours,
+    sessionKey: sessionKey.present ? sessionKey.value : this.sessionKey,
     createdAt: createdAt ?? this.createdAt,
   );
   GoalProgressEntry copyWithCompanion(GoalProgressCompanion data) {
@@ -2478,6 +2512,9 @@ class GoalProgressEntry extends DataClass
       achievedHours: data.achievedHours.present
           ? data.achievedHours.value
           : this.achievedHours,
+      sessionKey: data.sessionKey.present
+          ? data.sessionKey.value
+          : this.sessionKey,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2489,13 +2526,15 @@ class GoalProgressEntry extends DataClass
           ..write('goalId: $goalId, ')
           ..write('date: $date, ')
           ..write('achievedHours: $achievedHours, ')
+          ..write('sessionKey: $sessionKey, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, goalId, date, achievedHours, createdAt);
+  int get hashCode =>
+      Object.hash(id, goalId, date, achievedHours, sessionKey, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2504,6 +2543,7 @@ class GoalProgressEntry extends DataClass
           other.goalId == this.goalId &&
           other.date == this.date &&
           other.achievedHours == this.achievedHours &&
+          other.sessionKey == this.sessionKey &&
           other.createdAt == this.createdAt);
 }
 
@@ -2512,12 +2552,14 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
   final Value<int> goalId;
   final Value<DateTime> date;
   final Value<double> achievedHours;
+  final Value<String?> sessionKey;
   final Value<DateTime> createdAt;
   const GoalProgressCompanion({
     this.id = const Value.absent(),
     this.goalId = const Value.absent(),
     this.date = const Value.absent(),
     this.achievedHours = const Value.absent(),
+    this.sessionKey = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   GoalProgressCompanion.insert({
@@ -2525,6 +2567,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
     required int goalId,
     required DateTime date,
     required double achievedHours,
+    this.sessionKey = const Value.absent(),
     required DateTime createdAt,
   }) : goalId = Value(goalId),
        date = Value(date),
@@ -2535,6 +2578,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
     Expression<int>? goalId,
     Expression<DateTime>? date,
     Expression<double>? achievedHours,
+    Expression<String>? sessionKey,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2542,6 +2586,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
       if (goalId != null) 'goal_id': goalId,
       if (date != null) 'date': date,
       if (achievedHours != null) 'achieved_hours': achievedHours,
+      if (sessionKey != null) 'session_key': sessionKey,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2551,6 +2596,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
     Value<int>? goalId,
     Value<DateTime>? date,
     Value<double>? achievedHours,
+    Value<String?>? sessionKey,
     Value<DateTime>? createdAt,
   }) {
     return GoalProgressCompanion(
@@ -2558,6 +2604,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
       goalId: goalId ?? this.goalId,
       date: date ?? this.date,
       achievedHours: achievedHours ?? this.achievedHours,
+      sessionKey: sessionKey ?? this.sessionKey,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2577,6 +2624,9 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
     if (achievedHours.present) {
       map['achieved_hours'] = Variable<double>(achievedHours.value);
     }
+    if (sessionKey.present) {
+      map['session_key'] = Variable<String>(sessionKey.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2590,6 +2640,7 @@ class GoalProgressCompanion extends UpdateCompanion<GoalProgressEntry> {
           ..write('goalId: $goalId, ')
           ..write('date: $date, ')
           ..write('achievedHours: $achievedHours, ')
+          ..write('sessionKey: $sessionKey, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4998,6 +5049,7 @@ typedef $$GoalProgressTableCreateCompanionBuilder =
       required int goalId,
       required DateTime date,
       required double achievedHours,
+      Value<String?> sessionKey,
       required DateTime createdAt,
     });
 typedef $$GoalProgressTableUpdateCompanionBuilder =
@@ -5006,6 +5058,7 @@ typedef $$GoalProgressTableUpdateCompanionBuilder =
       Value<int> goalId,
       Value<DateTime> date,
       Value<double> achievedHours,
+      Value<String?> sessionKey,
       Value<DateTime> createdAt,
     });
 
@@ -5053,6 +5106,11 @@ class $$GoalProgressTableFilterComposer
 
   ColumnFilters<double> get achievedHours => $composableBuilder(
     column: $table.achievedHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionKey => $composableBuilder(
+    column: $table.sessionKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5109,6 +5167,11 @@ class $$GoalProgressTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionKey => $composableBuilder(
+    column: $table.sessionKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5155,6 +5218,11 @@ class $$GoalProgressTableAnnotationComposer
 
   GeneratedColumn<double> get achievedHours => $composableBuilder(
     column: $table.achievedHours,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sessionKey => $composableBuilder(
+    column: $table.sessionKey,
     builder: (column) => column,
   );
 
@@ -5217,12 +5285,14 @@ class $$GoalProgressTableTableManager
                 Value<int> goalId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<double> achievedHours = const Value.absent(),
+                Value<String?> sessionKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => GoalProgressCompanion(
                 id: id,
                 goalId: goalId,
                 date: date,
                 achievedHours: achievedHours,
+                sessionKey: sessionKey,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -5231,12 +5301,14 @@ class $$GoalProgressTableTableManager
                 required int goalId,
                 required DateTime date,
                 required double achievedHours,
+                Value<String?> sessionKey = const Value.absent(),
                 required DateTime createdAt,
               }) => GoalProgressCompanion.insert(
                 id: id,
                 goalId: goalId,
                 date: date,
                 achievedHours: achievedHours,
+                sessionKey: sessionKey,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

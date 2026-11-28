@@ -63,9 +63,13 @@ class ProductivityLineChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.gtColors;
+    // Missing days become null spots, which break the line instead of drawing
+    // a fake 0% reading.
     final spots = [
       for (var index = 0; index < series.length; index++)
-        FlSpot(index.toDouble(), series[index].value),
+        series[index].hasData
+            ? FlSpot(index.toDouble(), series[index].value)
+            : FlSpot.nullSpot,
     ];
 
     return LineChart(
@@ -122,6 +126,7 @@ class ProductivityLineChart extends StatelessWidget {
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipItems: (spots) => spots.map((spot) {
+              if (spot.isNull()) return null;
               final date = series[spot.x.round()].date;
               return LineTooltipItem(
                 '${Formatters.dayMonth(date)}\n${spot.y.toStringAsFixed(0)}%',
@@ -232,25 +237,29 @@ class UsefulHoursBarChart extends StatelessWidget {
             },
           ),
         ),
+        // A day without a record gets no bar at all, so it reads as missing
+        // rather than as zero tracked hours.
         barGroups: [
           for (var index = 0; index < series.length; index++)
             BarChartGroupData(
               x: index,
-              barRods: [
-                BarChartRodData(
-                  toY: series[index].value,
-                  width: 7,
-                  borderRadius: BorderRadius.circular(4),
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      colors.accentGradient.first.withValues(alpha: 0.55),
-                      AppPalette.cyan,
-                    ],
-                  ),
-                ),
-              ],
+              barRods: series[index].hasData
+                  ? [
+                      BarChartRodData(
+                        toY: series[index].value,
+                        width: 7,
+                        borderRadius: BorderRadius.circular(4),
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            colors.accentGradient.first.withValues(alpha: 0.55),
+                            AppPalette.cyan,
+                          ],
+                        ),
+                      ),
+                    ]
+                  : const [],
             ),
         ],
       ),

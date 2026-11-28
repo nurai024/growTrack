@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
+import 'core/providers/clock_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/application/settings_providers.dart';
@@ -10,11 +11,37 @@ import 'features/settings/application/settings_providers.dart';
 final ThemeData _lightTheme = AppTheme.light();
 final ThemeData _darkTheme = AppTheme.dark();
 
-class GrowTrackApp extends ConsumerWidget {
+class GrowTrackApp extends ConsumerStatefulWidget {
   const GrowTrackApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GrowTrackApp> createState() => _GrowTrackAppState();
+}
+
+class _GrowTrackAppState extends ConsumerState<GrowTrackApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The date may have changed while the app was in the background.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(dayTickProvider.notifier).refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themePreference = ref.watch(themeControllerProvider);
     final router = ref.watch(appRouterProvider);
 

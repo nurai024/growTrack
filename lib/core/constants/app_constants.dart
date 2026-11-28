@@ -17,6 +17,10 @@ abstract final class AppConstants {
   static const String prefLastNotificationDate = 'last_notification_date';
   static const String prefStatResetAt = 'stats_reset_at';
 
+  /// Per-category "reminder sent on a date" key. Independent categories stop one
+  /// notification from suppressing the others and prevent duplicates.
+  static String reminderSentKey(String category) => 'reminder_sent_$category';
+
   // Workmanager.
   static const String dailyReminderTask = 'growtrack-daily-reminder';
   static const String backgroundSyncTask = 'growtrack-background-sync';

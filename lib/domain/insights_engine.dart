@@ -198,6 +198,19 @@ abstract final class InsightsEngine {
       current: thisWeek,
       previous: lastWeek,
     );
+    if (growth == null) {
+      out.add(
+        Insight(
+          id: 'week_baseline',
+          title: 'Baseline week logged',
+          message:
+              'You averaged ${thisWeek.toStringAsFixed(0)}% this week. '
+              'Next week will show a real comparison.',
+          tone: InsightTone.neutral,
+        ),
+      );
+      return;
+    }
     out.add(
       Insight(
         id: 'week_trend',

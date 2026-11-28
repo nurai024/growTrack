@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/enums.dart';
+import '../../domain/reminder_policy.dart';
 import '../database/app_database.dart';
 import '../database/daos/settings_dao.dart';
 
@@ -69,10 +70,23 @@ class SettingsRepository {
 
   Future<void> resetStatistics() => _db.resetStatistics();
 
+  /// Erases the database and every SharedPreferences value the app owns, so
+  /// "reset everything" really returns to first launch (including theme and
+  /// reminder markers, not just the database rows).
   Future<void> resetEverything() async {
     await _db.resetEverything();
-    await _prefs.remove(AppConstants.prefOnboardingDone);
-    await _prefs.remove(AppConstants.prefSignedInUser);
-    await _prefs.remove(AppConstants.prefCachedQuote);
+    for (final key in [
+      AppConstants.prefOnboardingDone,
+      AppConstants.prefSignedInUser,
+      AppConstants.prefCachedQuote,
+      AppConstants.prefThemeMode,
+      AppConstants.prefLastNotificationDate,
+      AppConstants.prefStatResetAt,
+    ]) {
+      await _prefs.remove(key);
+    }
+    for (final category in ReminderCategory.values) {
+      await _prefs.remove(AppConstants.reminderSentKey(category.name));
+    }
   }
 }

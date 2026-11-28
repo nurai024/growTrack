@@ -233,7 +233,7 @@ class _HeadlineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.gtColors;
-    final growing = data.growth >= 0;
+    final growth = data.growth;
 
     return GlassCard(
       gradient: LinearGradient(
@@ -259,13 +259,19 @@ class _HeadlineCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: PillLabel(
-                  label: Formatters.signedPercent(data.growth),
-                  icon: growing
-                      ? Icons.arrow_upward_rounded
-                      : Icons.arrow_downward_rounded,
-                  color: growing ? colors.success : colors.danger,
-                ),
+                child: growth == null
+                    ? PillLabel(
+                        label: 'Building baseline',
+                        icon: Icons.flag_outlined,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : PillLabel(
+                        label: Formatters.signedPercent(growth),
+                        icon: growth >= 0
+                            ? Icons.arrow_upward_rounded
+                            : Icons.arrow_downward_rounded,
+                        color: growth >= 0 ? colors.success : colors.danger,
+                      ),
               ),
             ],
           ),

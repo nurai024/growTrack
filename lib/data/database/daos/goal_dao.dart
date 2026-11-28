@@ -118,40 +118,67 @@ class GoalDao extends DatabaseAccessor<AppDatabase> with _$GoalDaoMixin {
     );
   }
 
-  /// Adds progress to a goal. Each update is a new row so history is kept.
+  /// Records one activity session against a goal.
+  ///
+  /// Sessions are additive: logging twice deliberately creates two rows and
+  /// therefore adds both amounts. When [sessionKey] is supplied the insert is
+  /// idempotent, so replaying the same user action (double tap, retry after a
+  /// transient error) cannot double-count. The read-modify-write runs inside a
+  /// transaction so concurrent logs cannot overwrite each other's total.
   Future<void> addProgress({
     required DailyGoal goal,
     required double hoursToAdd,
+    String? sessionKey,
   }) async {
-    final total = await _totalFor(goal.id);
-    final next = (total + hoursToAdd).clamp(0, 24).toDouble();
-    final delta = next - total;
-    if (delta == 0) return;
-    await into(goalProgress).insert(
-      GoalProgressCompanion.insert(
-        goalId: goal.id,
-        date: _day(DateTime.now()),
-        achievedHours: delta,
-        createdAt: DateTime.now(),
-      ),
-    );
+    if (hoursToAdd <= 0) return;
+    await transaction(() async {
+      final total = await _totalFor(goal.id);
+      final next = (total + hoursToAdd).clamp(0, 24).toDouble();
+      final delta = next - total;
+      if (delta <= 0) return;
+      await into(goalProgress).insert(
+        GoalProgressCompanion.insert(
+          goalId: goal.id,
+          date: _day(DateTime.now()),
+          achievedHours: delta,
+          sessionKey: Value(sessionKey),
+          createdAt: DateTime.now(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    });
   }
 
+  /// Sets the accumulated total to [achievedHours] by recording only the
+  /// difference. Repeating the same call is a no-op because the delta becomes
+  /// zero, and the whole read/write pair is transactional.
   Future<void> setProgress({
     required DailyGoal goal,
     required double achievedHours,
   }) async {
-    final total = await _totalFor(goal.id);
-    final delta = achievedHours - total;
-    if (delta == 0) return;
-    await into(goalProgress).insert(
-      GoalProgressCompanion.insert(
-        goalId: goal.id,
-        date: _day(DateTime.now()),
-        achievedHours: delta,
-        createdAt: DateTime.now(),
-      ),
-    );
+    await transaction(() async {
+      final total = await _totalFor(goal.id);
+      final delta = achievedHours - total;
+      if (delta == 0) return;
+      await into(goalProgress).insert(
+        GoalProgressCompanion.insert(
+          goalId: goal.id,
+          date: _day(DateTime.now()),
+          achievedHours: delta,
+          createdAt: DateTime.now(),
+        ),
+      );
+    });
+  }
+
+  /// Number of recorded sessions for a goal, kept separate from the summed
+  /// total so the UI can distinguish one long session from several short ones.
+  Future<int> sessionCount(int goalId) async {
+    final query = selectOnly(goalProgress)
+      ..addColumns([goalProgress.id.count()])
+      ..where(goalProgress.goalId.equals(goalId));
+    final row = await query.getSingle();
+    return row.read(goalProgress.id.count()) ?? 0;
   }
 
   Future<double> _totalFor(int goalId) async {
