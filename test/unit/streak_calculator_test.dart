@@ -33,10 +33,7 @@ void main() {
     });
 
     test('breaks the streak after a missed day', () {
-      final days = {
-        today,
-        today.subtract(const Duration(days: 2)),
-      };
+      final days = {today, today.subtract(const Duration(days: 2))};
       final result = StreakCalculator.compute(days, today: today);
       expect(result.current, 1);
       expect(result.longest, 1);

@@ -4,6 +4,10 @@ import '../../core/constants/enums.dart';
 
 /// Tasks the user creates. Dates are stored as local midnight for due dates so
 /// "today" comparisons are exact.
+///
+/// Recurrence is stored on the series anchor. Generated occurrences point back
+/// through [recurrenceSourceId], which (together with [dueDate]) is unique so a
+/// sweep can never create the same occurrence twice.
 @DataClassName('Task')
 class Tasks extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -14,6 +18,84 @@ class Tasks extends Table {
   DateTimeColumn get dueDate => dateTime().nullable()();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get completedAt => dateTime().nullable()();
+
+  /// Subtask parent. Deleting a parent cascades at the SQL level; the
+  /// repository uses soft deletion so subtasks can be restored with it.
+  IntColumn get parentTaskId => integer().nullable().references(
+    Tasks,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  IntColumn get estimatedMinutes => integer().nullable()();
+
+  IntColumn get recurrenceKind =>
+      intEnum<RecurrenceKind>().withDefault(const Constant(0))();
+  IntColumn get recurrenceInterval =>
+      integer().withDefault(const Constant(1))();
+  IntColumn get recurrenceWeekdays =>
+      integer().withDefault(const Constant(0))();
+  DateTimeColumn get recurrenceEndDate => dateTime().nullable()();
+  IntColumn get recurrenceMode =>
+      intEnum<RecurrenceMode>().withDefault(const Constant(0))();
+  IntColumn get recurrenceSourceId => integer().nullable()();
+  DateTimeColumn get recurrenceAnchorDate => dateTime().nullable()();
+  BoolColumn get isRecurrenceOverride =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get isSkipped => boolean().withDefault(const Constant(false))();
+
+  /// Soft deletion keeps relationships intact until the record is purged or
+  /// restored from Recently Deleted.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// A planned block in the daily timeline. Times are stored as minutes from
+/// midnight so comparisons and overlap checks are integer-only and do not
+/// depend on a time zone at read time.
+@DataClassName('ScheduleBlock')
+class ScheduleBlocks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get startMinute => integer()();
+  IntColumn get endMinute => integer()();
+  TextColumn get title => text().withLength(min: 1, max: 120)();
+  IntColumn get kind => intEnum<ScheduleKind>()();
+  IntColumn get taskId => integer().nullable().references(
+    Tasks,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Minutes before the block starts to remind, or -1 for no reminder.
+  IntColumn get reminderMinutes => integer().withDefault(const Constant(-1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// One focus or break session. Elapsed time is stored plus the wall-clock
+/// moment it was last resumed, so the remaining time survives an app restart
+/// without a background countdown process.
+@DataClassName('FocusSession')
+class FocusSessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get taskId => integer().nullable().references(
+    Tasks,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get phase => intEnum<FocusPhase>()();
+  IntColumn get status => intEnum<FocusStatus>()();
+  IntColumn get plannedSeconds => integer()();
+  IntColumn get elapsedSeconds => integer().withDefault(const Constant(0))();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get lastResumedAt => dateTime().nullable()();
+  DateTimeColumn get endedAt => dateTime().nullable()();
+  IntColumn get interruptions => integer().withDefault(const Constant(0))();
+  TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }
@@ -131,6 +213,13 @@ class UserSettings extends Table {
       boolean().withDefault(const Constant(true))();
   BoolColumn get moodReminder => boolean().withDefault(const Constant(true))();
   TextColumn get reminderTime => text().withDefault(const Constant('20:00'))();
+
+  // Focus timer preferences.
+  IntColumn get focusMinutes => integer().withDefault(const Constant(25))();
+  IntColumn get shortBreakMinutes => integer().withDefault(const Constant(5))();
+  IntColumn get longBreakMinutes => integer().withDefault(const Constant(15))();
+  IntColumn get longBreakEvery => integer().withDefault(const Constant(4))();
+
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

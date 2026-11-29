@@ -3,14 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_app.dart';
 
-Finder navItem(String label) => find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text(label),
-    );
+Finder navItem(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
 
 void main() {
-  testWidgets('creates a task, completes it and opens the detail route',
-      (tester) async {
+  testWidgets('creates a task, completes it and opens the detail route', (
+    tester,
+  ) async {
     final harness = await TestHarness.create(signedInUser: 'Anna');
     addTearDown(harness.database.close);
     await useTallSurface(tester);

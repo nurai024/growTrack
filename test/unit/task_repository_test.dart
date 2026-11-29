@@ -97,8 +97,9 @@ void main() {
     );
     await repository.toggleCompleted(first, true);
 
-    final completed =
-        await repository.watchTasks(filter: TaskFilter.completed).first;
+    final completed = await repository
+        .watchTasks(filter: TaskFilter.completed)
+        .first;
     final open = await repository.watchTasks().first;
 
     expect(completed.map((task) => task.title), ['Done task']);

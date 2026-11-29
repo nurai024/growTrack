@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -59,7 +60,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                     IconButton(
                       tooltip: 'Calendar',
-                      onPressed: () => context.push(Routes.calendar),
+                      onPressed: () =>
+                          AppNavigation.push(context, Routes.calendar),
                       icon: const Icon(Icons.calendar_month_rounded),
                     ),
                   ],
@@ -108,7 +110,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         'Track useful and unproductive hours and this month '
                         'will fill with charts.',
                     actionLabel: 'Log hours',
-                    onAction: () => context.push(Routes.productivity),
+                    onAction: () =>
+                        AppNavigation.push(context, Routes.productivity),
                   ),
                   builder: (data) => ListView(
                     padding: const EdgeInsets.fromLTRB(

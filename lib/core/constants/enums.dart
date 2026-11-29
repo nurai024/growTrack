@@ -87,6 +87,111 @@ enum GoalType {
   }
 }
 
+/// How a task repeats. Stored by index; append new values at the end.
+enum RecurrenceKind {
+  none(0, 'Does not repeat'),
+  daily(1, 'Daily'),
+  weekly(2, 'Weekly'),
+  monthly(3, 'Monthly'),
+  custom(4, 'Custom');
+
+  const RecurrenceKind(this.dbValue, this.label);
+
+  final int dbValue;
+  final String label;
+
+  static RecurrenceKind fromDb(int value) {
+    for (final kind in RecurrenceKind.values) {
+      if (kind.dbValue == value) return kind;
+    }
+    return RecurrenceKind.none;
+  }
+}
+
+/// Scheduled recurrences create future occurrences ahead of time. The
+/// after-completion mode creates the next occurrence only when the current one
+/// is completed.
+enum RecurrenceMode {
+  scheduled(0, 'On a schedule'),
+  afterCompletion(1, 'After completion');
+
+  const RecurrenceMode(this.dbValue, this.label);
+
+  final int dbValue;
+  final String label;
+
+  static RecurrenceMode fromDb(int value) {
+    for (final mode in RecurrenceMode.values) {
+      if (mode.dbValue == value) return mode;
+    }
+    return RecurrenceMode.scheduled;
+  }
+}
+
+/// Type of a planner time block.
+enum ScheduleKind {
+  task(0, 'Task', Icons.check_circle_outline_rounded),
+  focus(1, 'Focus', Icons.center_focus_strong_rounded),
+  rest(2, 'Break', Icons.local_cafe_rounded),
+  personal(3, 'Personal', Icons.self_improvement_rounded),
+  other(4, 'Other', Icons.schedule_rounded);
+
+  const ScheduleKind(this.dbValue, this.label, this.icon);
+
+  final int dbValue;
+  final String label;
+  final IconData icon;
+
+  static ScheduleKind fromDb(int value) {
+    for (final kind in ScheduleKind.values) {
+      if (kind.dbValue == value) return kind;
+    }
+    return ScheduleKind.task;
+  }
+}
+
+/// Lifecycle of a focus session row.
+enum FocusStatus {
+  running(0, 'Running'),
+  paused(1, 'Paused'),
+  completed(2, 'Completed'),
+  cancelled(3, 'Cancelled');
+
+  const FocusStatus(this.dbValue, this.label);
+
+  final int dbValue;
+  final String label;
+
+  static FocusStatus fromDb(int value) {
+    for (final status in FocusStatus.values) {
+      if (status.dbValue == value) return status;
+    }
+    return FocusStatus.completed;
+  }
+}
+
+/// Focus time versus recovery time. Both are stored so a session that is
+/// interrupted by a restart can be restored in the right phase.
+enum FocusPhase {
+  focus(0, 'Focus'),
+  shortBreak(1, 'Short break'),
+  longBreak(2, 'Long break');
+
+  const FocusPhase(this.dbValue, this.label);
+
+  final int dbValue;
+  final String label;
+
+  bool get isBreak => this != FocusPhase.focus;
+
+  static FocusPhase fromDb(int value) {
+    for (final phase in FocusPhase.values) {
+      if (phase.dbValue == value) return phase;
+    }
+    return FocusPhase.focus;
+  }
+}
+
 /// User selected theme mode. Persisted both in SharedPreferences and in the
 /// settings table so the UI can react without an extra async lookup.
 enum ThemePreference {

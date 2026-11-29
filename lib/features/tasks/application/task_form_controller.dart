@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/enums.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/app_date.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/providers/di_providers.dart';
+import '../../../domain/recurrence.dart';
 
 class TaskFormState {
   const TaskFormState({
@@ -15,6 +17,12 @@ class TaskFormState {
     required this.isSaving,
     required this.error,
     required this.initialised,
+    this.estimatedInput = '',
+    this.recurrenceKind = RecurrenceKind.none,
+    this.recurrenceIntervalInput = '1',
+    this.recurrenceWeekdays = 0,
+    this.recurrenceEndDate,
+    this.recurrenceMode = RecurrenceMode.scheduled,
     this.savedTaskId,
     this.sourceTaskId,
   });
@@ -38,12 +46,61 @@ class TaskFormState {
   final bool isSaving;
   final String? error;
   final bool initialised;
+  final String estimatedInput;
+  final RecurrenceKind recurrenceKind;
+  final String recurrenceIntervalInput;
+  final int recurrenceWeekdays;
+  final DateTime? recurrenceEndDate;
+  final RecurrenceMode recurrenceMode;
   final int? savedTaskId;
 
   /// Id of the task this form was populated from (`null` for a new task).
   final int? sourceTaskId;
 
-  bool get canSave => title.trim().isNotEmpty && !isSaving;
+  bool get canSave => title.trim().isNotEmpty && !isSaving && formError == null;
+
+  int? get estimatedMinutes {
+    final raw = estimatedInput.trim();
+    if (raw.isEmpty) return null;
+    return int.tryParse(raw);
+  }
+
+  int get recurrenceInterval =>
+      int.tryParse(recurrenceIntervalInput.trim()) ?? 0;
+
+  RecurrenceRule get recurrence => RecurrenceRule(
+    kind: recurrenceKind,
+    interval: recurrenceInterval < 1 ? 1 : recurrenceInterval,
+    weekdays: recurrenceWeekdays,
+    endDate: recurrenceEndDate,
+    mode: recurrenceMode,
+  );
+
+  /// Validation shared by the form and the repository call.
+  String? get formError {
+    final estimate = estimatedInput.trim();
+    if (estimate.isNotEmpty) {
+      final value = int.tryParse(estimate);
+      if (value == null || value < 1 || value > 720) {
+        return 'Estimated time must be 1–720 minutes.';
+      }
+    }
+    if (recurrenceKind != RecurrenceKind.none) {
+      if (recurrenceInterval < 1 || recurrenceInterval > 365) {
+        return 'Repeat interval must be 1–365.';
+      }
+      if (recurrenceKind == RecurrenceKind.custom && recurrenceWeekdays == 0) {
+        return 'Pick at least one weekday.';
+      }
+      if (recurrenceEndDate != null && dueDate != null) {
+        if (AppDate.dateOnly(recurrenceEndDate!)
+            .isBefore(AppDate.dateOnly(dueDate!))) {
+          return 'The repeat end date cannot be before the deadline.';
+        }
+      }
+    }
+    return null;
+  }
 
   TaskFormState copyWith({
     String? title,
@@ -56,6 +113,13 @@ class TaskFormState {
     String? error,
     bool clearError = false,
     bool? initialised,
+    String? estimatedInput,
+    RecurrenceKind? recurrenceKind,
+    String? recurrenceIntervalInput,
+    int? recurrenceWeekdays,
+    DateTime? recurrenceEndDate,
+    bool clearRecurrenceEndDate = false,
+    RecurrenceMode? recurrenceMode,
     int? savedTaskId,
     int? sourceTaskId,
   }) {
@@ -68,6 +132,15 @@ class TaskFormState {
       isSaving: isSaving ?? this.isSaving,
       error: clearError ? null : (error ?? this.error),
       initialised: initialised ?? this.initialised,
+      estimatedInput: estimatedInput ?? this.estimatedInput,
+      recurrenceKind: recurrenceKind ?? this.recurrenceKind,
+      recurrenceIntervalInput:
+          recurrenceIntervalInput ?? this.recurrenceIntervalInput,
+      recurrenceWeekdays: recurrenceWeekdays ?? this.recurrenceWeekdays,
+      recurrenceEndDate: clearRecurrenceEndDate
+          ? null
+          : (recurrenceEndDate ?? this.recurrenceEndDate),
+      recurrenceMode: recurrenceMode ?? this.recurrenceMode,
       savedTaskId: savedTaskId ?? this.savedTaskId,
       sourceTaskId: sourceTaskId ?? this.sourceTaskId,
     );
@@ -82,8 +155,12 @@ class TaskFormController extends Notifier<TaskFormState> {
 
   /// Called once per screen instance. Re-initialises when a different task is
   /// opened, so navigating between "new" and "edit" never leaks stale fields.
+  /// A new-task form always starts clean: it has no id, so reusing the previous
+  /// state would carry over a due date or repeat end date from another task.
   void initialiseFor(Task? task, {required int? taskId}) {
-    if (state.initialised && state.sourceTaskId == taskId) return;
+    if (taskId != null && state.initialised && state.sourceTaskId == taskId) {
+      return;
+    }
     state = task == null
         ? TaskFormState.empty().copyWith(
             initialised: true,
@@ -98,6 +175,12 @@ class TaskFormController extends Notifier<TaskFormState> {
             isSaving: false,
             error: null,
             initialised: true,
+            estimatedInput: task.estimatedMinutes?.toString() ?? '',
+            recurrenceKind: task.recurrenceKind,
+            recurrenceIntervalInput: task.recurrenceInterval.toString(),
+            recurrenceWeekdays: task.recurrenceWeekdays,
+            recurrenceEndDate: task.recurrenceEndDate,
+            recurrenceMode: task.recurrenceMode,
             sourceTaskId: taskId,
           );
   }
@@ -115,10 +198,48 @@ class TaskFormController extends Notifier<TaskFormState> {
         : state.copyWith(dueDate: value);
   }
 
+  void setEstimatedInput(String value) =>
+      state = state.copyWith(estimatedInput: value, clearError: true);
+
+  void setRecurrenceKind(RecurrenceKind value) {
+    final needsAnchor = value != RecurrenceKind.none && state.dueDate == null;
+    state = state.copyWith(
+      recurrenceKind: value,
+      // A series needs a starting day; make it visible instead of silently
+      // leaving a repeating task with no future dates.
+      dueDate: needsAnchor ? AppDate.today() : state.dueDate,
+      recurrenceWeekdays:
+          value == RecurrenceKind.custom && state.recurrenceWeekdays == 0
+          ? 1 << ((state.dueDate ?? AppDate.today()).weekday - 1)
+          : state.recurrenceWeekdays,
+      clearError: true,
+    );
+  }
+
+  void setRecurrenceInterval(String value) =>
+      state = state.copyWith(recurrenceIntervalInput: value, clearError: true);
+
+  void toggleRecurrenceWeekday(int weekday) {
+    final bit = 1 << (weekday - 1);
+    state = state.copyWith(
+      recurrenceWeekdays: state.recurrenceWeekdays ^ bit,
+      clearError: true,
+    );
+  }
+
+  void setRecurrenceEndDate(DateTime? value) => state = value == null
+      ? state.copyWith(clearRecurrenceEndDate: true)
+      : state.copyWith(recurrenceEndDate: value);
+
+  void setRecurrenceMode(RecurrenceMode value) =>
+      state = state.copyWith(recurrenceMode: value);
+
   /// Returns true when the task was persisted.
-  Future<bool> submit({int? taskId}) async {
+  Future<bool> submit({int? taskId, bool applyToSeries = false}) async {
     if (!state.canSave) {
-      state = state.copyWith(error: 'Give the task a title.');
+      state = state.copyWith(
+        error: state.formError ?? 'Give the task a title.',
+      );
       return false;
     }
     state = state.copyWith(isSaving: true, clearError: true);
@@ -131,6 +252,8 @@ class TaskFormController extends Notifier<TaskFormState> {
           priority: state.priority,
           notes: state.notes,
           dueDate: state.dueDate,
+          estimatedMinutes: state.estimatedMinutes,
+          recurrence: state.recurrence,
         );
         state = state.copyWith(isSaving: false, savedTaskId: id);
       } else {
@@ -141,6 +264,10 @@ class TaskFormController extends Notifier<TaskFormState> {
           priority: state.priority,
           notes: state.notes,
           dueDate: state.dueDate,
+          estimatedMinutes: state.estimatedMinutes,
+          // A "this occurrence only" edit must not rewrite the series rule.
+          recurrence: applyToSeries ? state.recurrence : null,
+          applyToSeries: applyToSeries,
         );
         state = state.copyWith(isSaving: false, savedTaskId: taskId);
       }

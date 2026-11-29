@@ -1,5 +1,7 @@
 import 'package:drift/native.dart';
 
+import 'schema_v4.dart';
+
 /// Creates an in-memory database with the schema and rows of an older app
 /// version, so migration tests exercise the real `onUpgrade` path instead of a
 /// freshly created database.
@@ -8,6 +10,11 @@ import 'package:drift/native.dart';
 /// * v1 - original eight tables.
 /// * v2 - adds `user_settings.reminder_time`.
 /// * v3 - adds `goal_progress.session_key` and query indexes.
+/// * v4 - adds recurrence/subtasks/soft delete, planner blocks, focus sessions
+///   and focus preferences.
+///
+/// v3 is described inline and v4 is captured verbatim in `schema_v4.dart`, so
+/// future schema changes are always tested against the exact SQL that shipped.
 abstract final class LegacyDatabase {
   static const int taskId = 1;
   static const int goalId = 1;
@@ -17,11 +24,22 @@ abstract final class LegacyDatabase {
   static int _epoch(DateTime value) => value.millisecondsSinceEpoch ~/ 1000;
 
   static NativeDatabase create({required int version}) {
-    assert(version == 1 || version == 2, 'Only shipped schemas are offered');
+    assert(version >= 1 && version <= 4, 'Only shipped schemas are offered');
     return NativeDatabase.memory(
       setup: (db) {
-        for (final statement in _schema(version)) {
-          db.execute(statement);
+        if (version == 4) {
+          for (final statement in schemaV4) {
+            db.execute(statement);
+          }
+        } else {
+          for (final statement in _schema(version)) {
+            db.execute(statement);
+          }
+          if (version >= 3) {
+            for (final statement in _v3Indexes) {
+              db.execute(statement);
+            }
+          }
         }
         for (final statement in _seed(version)) {
           db.execute(statement);
@@ -30,6 +48,22 @@ abstract final class LegacyDatabase {
       },
     );
   }
+
+  static const List<String> _v3Indexes = [
+    'CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date)',
+    'CREATE INDEX IF NOT EXISTS idx_tasks_is_completed ON tasks(is_completed)',
+    'CREATE INDEX IF NOT EXISTS idx_tasks_completed_at ON tasks(completed_at)',
+    'CREATE INDEX IF NOT EXISTS idx_goal_progress_goal '
+        'ON goal_progress(goal_id)',
+    'CREATE INDEX IF NOT EXISTS idx_goal_progress_date '
+        'ON goal_progress(date)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_goal_progress_session '
+        'ON goal_progress(goal_id, session_key) '
+        'WHERE session_key IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS idx_mood_records_date ON mood_records(date)',
+    'CREATE INDEX IF NOT EXISTS idx_journal_entries_date '
+        'ON journal_entries(date)',
+  ];
 
   static List<String> _schema(int version) => [
     '''
@@ -96,6 +130,7 @@ abstract final class LegacyDatabase {
       goal_id INTEGER NOT NULL REFERENCES daily_goals (id) ON DELETE CASCADE,
       date INTEGER NOT NULL,
       achieved_hours REAL NOT NULL,
+      ${version >= 3 ? 'session_key TEXT NULL,' : ''}
       created_at INTEGER NOT NULL
     )
     ''',
@@ -152,6 +187,33 @@ abstract final class LegacyDatabase {
           "${version >= 2 ? 'reminder_time, ' : ''}created_at, updated_at) "
           "VALUES (1, 'Legacy Anna', 1, 0, 1, 1, 0, "
           "${version >= 2 ? "'07:30', " : ''}$now, $now)",
+      if (version >= 4) ..._v4Seed(now: now, day: day),
+    ];
+  }
+
+  /// Rows that only schema v4 can store: a recurrence series with a generated
+  /// occurrence, a planner block and a completed focus session. They prove v5
+  /// migrations preserve Stage 2 data instead of dropping it.
+  static List<String> _v4Seed({required int now, required int day}) {
+    final tomorrow = _epoch(
+      DateTime(2026, 11, 21).add(const Duration(hours: 9)),
+    );
+    return [
+      "INSERT INTO tasks (id, title, notes, category, priority, due_date, "
+          "is_completed, completed_at, recurrence_kind, recurrence_anchor_date, "
+          "recurrence_weekdays, created_at, updated_at) VALUES "
+          "(2, 'Weekly review', '', 1, 1, $day, 0, NULL, 2, $day, 32, $now, $now)",
+      "INSERT INTO tasks (id, title, notes, category, priority, due_date, "
+          "is_completed, completed_at, recurrence_source_id, created_at, "
+          "updated_at) VALUES (3, 'Weekly review', '', 1, 1, $tomorrow, 0, "
+          "NULL, 2, $now, $now)",
+      "INSERT INTO schedule_blocks (date, start_minute, end_minute, title, "
+          "kind, task_id, note, reminder_minutes, created_at, updated_at) "
+          "VALUES ($day, 480, 510, 'Deep work', 1, 2, 'kept block', 10, "
+          "$now, $now)",
+      "INSERT INTO focus_sessions (task_id, phase, status, planned_seconds, "
+          "elapsed_seconds, started_at, ended_at, interruptions, created_at, "
+          "updated_at) VALUES (2, 0, 2, 1500, 1500, $day, $day, 1, $now, $now)",
     ];
   }
 }

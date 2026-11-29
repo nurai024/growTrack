@@ -26,5 +26,6 @@ abstract final class Routes {
   static const calendar = '/calendar';
   static const achievements = '/achievements';
   static const pomodoro = '/pomodoro';
+  static const planner = '/planner';
   static const profile = '/profile';
 }

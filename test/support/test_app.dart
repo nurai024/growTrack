@@ -16,10 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeQuoteApi implements QuoteApi {
   @override
   Future<QuoteResponse> getRandomQuote() async => const QuoteResponse(
-        id: 1,
-        quote: 'Small steps compound into real growth.',
-        author: 'GrowTrack',
-      );
+    id: 1,
+    quote: 'Small steps compound into real growth.',
+    author: 'GrowTrack',
+  );
 }
 
 class TestHarness {
@@ -29,15 +29,16 @@ class TestHarness {
   final SharedPreferences preferences;
 
   Widget get app => ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(preferences),
-          databaseProvider.overrideWithValue(database),
-          quoteApiProvider.overrideWithValue(FakeQuoteApi()),
-          notificationServiceProvider
-              .overrideWithValue(NotificationService.instance),
-        ],
-        child: const GrowTrackApp(),
-      );
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      databaseProvider.overrideWithValue(database),
+      quoteApiProvider.overrideWithValue(FakeQuoteApi()),
+      notificationServiceProvider.overrideWithValue(
+        NotificationService.instance,
+      ),
+    ],
+    child: const GrowTrackApp(),
+  );
 
   static Future<TestHarness> create({
     bool onboardingDone = true,

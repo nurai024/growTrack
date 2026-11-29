@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/test_app.dart';
 
 void main() {
-  testWidgets('login rejects an unknown local profile, then sign up works',
-      (tester) async {
+  testWidgets('login rejects an unknown local profile, then sign up works', (
+    tester,
+  ) async {
     final harness = await TestHarness.create();
     addTearDown(harness.database.close);
     await useTallSurface(tester);

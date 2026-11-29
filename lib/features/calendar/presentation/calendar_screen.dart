@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/app_navigation.dart';
+
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -408,7 +410,7 @@ class _DaySheet extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     Navigator.pop(context);
-                    context.push(Routes.journalEntry(day.date));
+                    AppNavigation.push(context, Routes.journalEntry(day.date));
                   },
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(day.hasJournal ? 'Open journal' : 'Write entry'),
@@ -419,7 +421,7 @@ class _DaySheet extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () {
                     Navigator.pop(context);
-                    context.push(Routes.productivity);
+                    AppNavigation.push(context, Routes.productivity);
                   },
                   icon: const Icon(Icons.timelapse_rounded, size: 18),
                   label: const Text('Track hours'),

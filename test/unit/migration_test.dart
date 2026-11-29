@@ -7,11 +7,10 @@ import '../support/legacy_database.dart';
 /// These tests build a database with a previously shipped schema, seed real
 /// rows, then open [AppDatabase] so the production `onUpgrade` code runs.
 ///
-/// Schema v3 is the first version this branch ships; v1 and v2 are the versions
-/// that existed in the repository before this work, so there is no v3 fixture
-/// to migrate from yet.
+/// Every shipped schema version has a fixture. v3 was captured before the app
+/// moved to v4, so each upgrade path is exercised against real historical rows.
 void main() {
-  for (final version in [1, 2]) {
+  for (final version in [1, 2, 3]) {
     group('migration from schema v$version', () {
       late AppDatabase database;
 
@@ -28,7 +27,7 @@ void main() {
         final row = await database
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(row.read<int>('user_version'), 3);
+        expect(row.read<int>('user_version'), database.schemaVersion);
       });
 
       test('preserves tasks, hours, mood, journal and goals', () async {
@@ -78,8 +77,8 @@ void main() {
         expect(settings.taskReminders, isTrue);
         expect(settings.journalReminder, isTrue);
         expect(settings.moodReminder, isFalse);
-        // v2 already stored a custom time; v1 receives the column default.
-        expect(settings.reminderTime, version == 2 ? '07:30' : '20:00');
+        // v2 and later stored a custom time; v1 receives the column default.
+        expect(settings.reminderTime, version >= 2 ? '07:30' : '20:00');
       });
 
       test(

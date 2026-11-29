@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/app_navigation.dart';
+
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -145,7 +147,7 @@ class ProfileScreen extends ConsumerWidget {
                         leading: const Icon(Icons.settings_outlined),
                         title: const Text('Settings'),
                         trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.go(Routes.settings),
+                        onTap: () => AppNavigation.go(context, Routes.settings),
                       ),
                     ],
                   ),

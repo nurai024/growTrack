@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/enums.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/providers/clock_providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/providers/di_providers.dart';
 import '../../../data/repositories/task_repository.dart';
@@ -36,8 +37,25 @@ final taskDetailProvider = StreamProvider.family<Task?, int>(
   (ref, id) => ref.watch(taskRepositoryProvider).watchTask(id),
 );
 
+final subtasksProvider = StreamProvider.family<List<Task>, int>(
+  (ref, parentId) => ref.watch(taskRepositoryProvider).watchSubtasks(parentId),
+);
+
+/// Materialises scheduled recurrences once per day and whenever a screen asks
+/// for it. Duplicates are impossible thanks to the unique occurrence index.
+final taskRecurrenceSweepProvider = FutureProvider<void>((ref) async {
+  ref.watch(todayProvider);
+  await ref.read(taskRepositoryProvider).ensureRecurrenceWindow();
+});
+
 final openTaskCountProvider = StreamProvider<int>(
   (ref) => ref.watch(taskRepositoryProvider).watchOpenCount(),
+);
+
+/// Open top-level tasks, used by the planner and the focus timer to associate
+/// work with a session.
+final openTasksProvider = StreamProvider<List<Task>>(
+  (ref) => ref.watch(taskRepositoryProvider).watchOpenTasks(),
 );
 
 /// Screen state for the task list: filter + category chips and row actions.

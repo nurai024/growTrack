@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/routes.dart';
@@ -51,7 +52,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       title: 'Welcome back',
       subtitle: 'Continue your growth streak on this device.',
       footer: TextButton(
-        onPressed: () => context.go(Routes.signup),
+        onPressed: () => AppNavigation.go(context, Routes.signup),
         child: const Text('No profile yet? Create one'),
       ),
       child: Column(

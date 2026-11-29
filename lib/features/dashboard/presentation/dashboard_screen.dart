@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/providers/clock_providers.dart';
 import '../../../core/router/routes.dart';
@@ -31,6 +32,14 @@ class DashboardScreen extends ConsumerWidget {
     final snapshot = ref.watch(dashboardProvider);
     final day = ref.watch(todayProvider);
     final hour = DateTime.now().hour;
+    // Keep the dashboard readable on tablets and in landscape instead of
+    // stretching every card across the full width.
+    final horizontalPadding =
+        ((MediaQuery.sizeOf(context).width - 900) / 2).clamp(
+          0.0,
+          double.infinity,
+        ) +
+        AppSpacing.lg;
 
     return Scaffold(
       body: GrowBackground(
@@ -48,10 +57,10 @@ class DashboardScreen extends ConsumerWidget {
                 await ref.read(dashboardProvider.future);
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
                   AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
+                  horizontalPadding,
                   AppSpacing.xxl,
                 ),
                 children: [
@@ -79,7 +88,8 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       _AvatarButton(
                         username: session.username,
-                        onTap: () => context.push(Routes.profile),
+                        onTap: () =>
+                            AppNavigation.push(context, Routes.profile),
                       ),
                     ],
                   ),
@@ -93,7 +103,8 @@ class DashboardScreen extends ConsumerWidget {
                   SectionHeader(
                     'Quick actions',
                     actionLabel: 'Calendar',
-                    onAction: () => context.push(Routes.calendar),
+                    onAction: () =>
+                        AppNavigation.push(context, Routes.calendar),
                   ),
                   QuickActions(),
                   const SizedBox(height: AppSpacing.lg),
@@ -102,7 +113,7 @@ class DashboardScreen extends ConsumerWidget {
                   SectionHeader(
                     'Insights',
                     actionLabel: 'All analytics',
-                    onAction: () => context.go(Routes.analytics),
+                    onAction: () => AppNavigation.go(context, Routes.analytics),
                   ),
                   const _InsightPreview(),
                 ],
@@ -199,7 +210,7 @@ class _InsightPreview extends ConsumerWidget {
         }
         final insight = items.first;
         return GlassCard(
-          onTap: () => context.go(Routes.analytics),
+          onTap: () => AppNavigation.go(context, Routes.analytics),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

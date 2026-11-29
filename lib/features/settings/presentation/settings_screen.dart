@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/constants/enums.dart';
 import '../../../core/router/routes.dart';
@@ -58,7 +59,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     IconButton(
                       tooltip: 'Profile',
-                      onPressed: () => context.push(Routes.profile),
+                      onPressed: () =>
+                          AppNavigation.push(context, Routes.profile),
                       icon: const Icon(Icons.person_outline_rounded),
                     ),
                   ],
@@ -123,7 +125,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       const SizedBox(height: AppSpacing.xl),
                       SectionHeader('Profile', padding: EdgeInsets.zero),
                       GlassCard(
-                        onTap: () => context.push(Routes.profile),
+                        onTap: () =>
+                            AppNavigation.push(context, Routes.profile),
                         child: Row(
                           children: [
                             const CircleAvatar(

@@ -3,10 +3,12 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../core/constants/enums.dart';
 import 'daos/achievement_dao.dart';
+import 'daos/focus_dao.dart';
 import 'daos/goal_dao.dart';
 import 'daos/journal_dao.dart';
 import 'daos/mood_dao.dart';
 import 'daos/productivity_dao.dart';
+import 'daos/schedule_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/task_dao.dart';
 import 'tables.dart';
@@ -27,6 +29,8 @@ part 'app_database.g.dart';
     GoalProgress,
     Achievements,
     UserSettings,
+    ScheduleBlocks,
+    FocusSessions,
   ],
   daos: [
     TaskDao,
@@ -36,6 +40,8 @@ part 'app_database.g.dart';
     GoalDao,
     AchievementDao,
     SettingsDao,
+    ScheduleDao,
+    FocusDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -47,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,6 +75,30 @@ class AppDatabase extends _$AppDatabase {
       // cannot reject any pre-existing data.
       if (from < 3) {
         await m.addColumn(goalProgress, goalProgress.sessionKey);
+      }
+      // Version 4 adds subtasks, recurrence, the planner and persistent focus
+      // sessions. Every new task column is nullable or has a default, so
+      // existing rows keep their values and are never rewritten.
+      if (from < 4) {
+        await m.addColumn(tasks, tasks.parentTaskId);
+        await m.addColumn(tasks, tasks.sortOrder);
+        await m.addColumn(tasks, tasks.estimatedMinutes);
+        await m.addColumn(tasks, tasks.recurrenceKind);
+        await m.addColumn(tasks, tasks.recurrenceInterval);
+        await m.addColumn(tasks, tasks.recurrenceWeekdays);
+        await m.addColumn(tasks, tasks.recurrenceEndDate);
+        await m.addColumn(tasks, tasks.recurrenceMode);
+        await m.addColumn(tasks, tasks.recurrenceSourceId);
+        await m.addColumn(tasks, tasks.recurrenceAnchorDate);
+        await m.addColumn(tasks, tasks.isRecurrenceOverride);
+        await m.addColumn(tasks, tasks.isSkipped);
+        await m.addColumn(tasks, tasks.deletedAt);
+        await m.addColumn(userSettings, userSettings.focusMinutes);
+        await m.addColumn(userSettings, userSettings.shortBreakMinutes);
+        await m.addColumn(userSettings, userSettings.longBreakMinutes);
+        await m.addColumn(userSettings, userSettings.longBreakEvery);
+        await m.createTable(scheduleBlocks);
+        await m.createTable(focusSessions);
       }
       await _createIndexes();
     },
@@ -105,6 +135,21 @@ class AppDatabase extends _$AppDatabase {
           'ON mood_records(date)',
       'CREATE INDEX IF NOT EXISTS idx_journal_entries_date '
           'ON journal_entries(date)',
+      'CREATE INDEX IF NOT EXISTS idx_tasks_parent '
+          'ON tasks(parent_task_id)',
+      'CREATE INDEX IF NOT EXISTS idx_tasks_deleted '
+          'ON tasks(deleted_at)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_recurrence '
+          'ON tasks(recurrence_source_id, due_date) '
+          'WHERE recurrence_source_id IS NOT NULL AND due_date IS NOT NULL',
+      'CREATE INDEX IF NOT EXISTS idx_schedule_blocks_date '
+          'ON schedule_blocks(date)',
+      'CREATE INDEX IF NOT EXISTS idx_schedule_blocks_task '
+          'ON schedule_blocks(task_id)',
+      'CREATE INDEX IF NOT EXISTS idx_focus_sessions_status '
+          'ON focus_sessions(status)',
+      'CREATE INDEX IF NOT EXISTS idx_focus_sessions_started '
+          'ON focus_sessions(started_at)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -118,6 +163,8 @@ class AppDatabase extends _$AppDatabase {
     await moodDao.clearAll();
     await journalDao.clearAll();
     await goalDao.clearAll();
+    await scheduleDao.clearAll();
+    await focusDao.clearAll();
     await achievementDao.resetUnlocks();
   });
 

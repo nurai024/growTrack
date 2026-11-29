@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/routes.dart';
@@ -50,7 +51,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       title: 'Create your profile',
       subtitle: 'One username is all GrowTrack needs to personalise the app.',
       footer: TextButton(
-        onPressed: () => context.go(Routes.login),
+        onPressed: () => AppNavigation.go(context, Routes.login),
         child: const Text('I already have a profile'),
       ),
       child: Column(

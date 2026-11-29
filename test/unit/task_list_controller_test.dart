@@ -20,6 +20,13 @@ void main() {
     category: TaskCategory.study,
     priority: TaskPriority.high,
     isCompleted: false,
+    sortOrder: 0,
+    recurrenceKind: RecurrenceKind.none,
+    recurrenceInterval: 1,
+    recurrenceWeekdays: 0,
+    recurrenceMode: RecurrenceMode.scheduled,
+    isRecurrenceOverride: false,
+    isSkipped: false,
     createdAt: DateTime(2026, 11, 1),
     updatedAt: DateTime(2026, 11, 1),
   );

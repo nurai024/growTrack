@@ -15,6 +15,7 @@ import '../../features/journal/presentation/journal_editor_screen.dart';
 import '../../features/journal/presentation/journal_screen.dart';
 import '../../features/mood/presentation/mood_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/planner/presentation/planner_screen.dart';
 import '../../features/pomodoro/presentation/pomodoro_screen.dart';
 import '../../features/productivity/presentation/productivity_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -185,6 +186,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.pomodoro,
         builder: (context, state) => const PomodoroScreen(),
+      ),
+      GoRoute(
+        path: Routes.planner,
+        builder: (context, state) => const PlannerScreen(),
       ),
       GoRoute(
         path: Routes.profile,

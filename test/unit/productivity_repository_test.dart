@@ -29,11 +29,7 @@ void main() {
     expect(days.single.percentage, closeTo(75, 0.001));
     expect(days.single.note, 'Good focus');
 
-    await repository.saveDay(
-      day: day,
-      usefulHours: 4,
-      unproductiveHours: 6,
-    );
+    await repository.saveDay(day: day, usefulHours: 4, unproductiveHours: 6);
 
     days = await repository.watchAll().first;
     expect(days, hasLength(1));

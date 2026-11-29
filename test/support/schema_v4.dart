@@ -1,0 +1,30 @@
+/// Exact DDL of schema v4, captured from the shipped database before v5 was
+/// introduced. Migration tests open this schema with real rows so every upgrade
+/// path is exercised against the SQL that users actually have on disk.
+const List<String> schemaV4 = [
+  'CREATE TABLE "achievements" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "code" TEXT NOT NULL, "title" TEXT NOT NULL, "description" TEXT NOT NULL, "threshold_days" INTEGER NOT NULL, "unlocked_at" INTEGER NULL, UNIQUE ("code"))',
+  'CREATE TABLE "daily_goals" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "date" INTEGER NOT NULL, "type" INTEGER NOT NULL, "target_hours" REAL NOT NULL, "created_at" INTEGER NOT NULL, UNIQUE ("date", "type"))',
+  'CREATE TABLE "focus_sessions" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "task_id" INTEGER NULL REFERENCES tasks (id) ON DELETE SET NULL, "phase" INTEGER NOT NULL, "status" INTEGER NOT NULL, "planned_seconds" INTEGER NOT NULL, "elapsed_seconds" INTEGER NOT NULL DEFAULT 0, "started_at" INTEGER NOT NULL, "last_resumed_at" INTEGER NULL, "ended_at" INTEGER NULL, "interruptions" INTEGER NOT NULL DEFAULT 0, "note" TEXT NOT NULL DEFAULT \'\', "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL)',
+  'CREATE TABLE "goal_progress" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "goal_id" INTEGER NOT NULL REFERENCES daily_goals (id) ON DELETE CASCADE, "date" INTEGER NOT NULL, "achieved_hours" REAL NOT NULL, "session_key" TEXT NULL, "created_at" INTEGER NOT NULL)',
+  'CREATE TABLE "journal_entries" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "date" INTEGER NOT NULL, "best_moment" TEXT NOT NULL DEFAULT \'\', "learned" TEXT NOT NULL DEFAULT \'\', "thoughts" TEXT NOT NULL DEFAULT \'\', "reflection" TEXT NOT NULL DEFAULT \'\', "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, UNIQUE ("date"))',
+  'CREATE TABLE "mood_records" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "date" INTEGER NOT NULL, "mood" INTEGER NOT NULL, "note" TEXT NOT NULL DEFAULT \'\', "created_at" INTEGER NOT NULL, UNIQUE ("date"))',
+  'CREATE TABLE "productivity_records" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "date" INTEGER NOT NULL, "useful_hours" REAL NOT NULL, "unproductive_hours" REAL NOT NULL, "note" TEXT NOT NULL DEFAULT \'\', "created_at" INTEGER NOT NULL, UNIQUE ("date"))',
+  'CREATE TABLE "schedule_blocks" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "date" INTEGER NOT NULL, "start_minute" INTEGER NOT NULL, "end_minute" INTEGER NOT NULL, "title" TEXT NOT NULL, "kind" INTEGER NOT NULL, "task_id" INTEGER NULL REFERENCES tasks (id) ON DELETE SET NULL, "note" TEXT NOT NULL DEFAULT \'\', "reminder_minutes" INTEGER NOT NULL DEFAULT -1, "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL)',
+  'CREATE TABLE "tasks" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "title" TEXT NOT NULL, "notes" TEXT NOT NULL DEFAULT \'\', "category" INTEGER NOT NULL, "priority" INTEGER NOT NULL, "due_date" INTEGER NULL, "is_completed" INTEGER NOT NULL DEFAULT 0 CHECK ("is_completed" IN (0, 1)), "completed_at" INTEGER NULL, "parent_task_id" INTEGER NULL REFERENCES tasks (id) ON DELETE CASCADE, "sort_order" INTEGER NOT NULL DEFAULT 0, "estimated_minutes" INTEGER NULL, "recurrence_kind" INTEGER NOT NULL DEFAULT 0, "recurrence_interval" INTEGER NOT NULL DEFAULT 1, "recurrence_weekdays" INTEGER NOT NULL DEFAULT 0, "recurrence_end_date" INTEGER NULL, "recurrence_mode" INTEGER NOT NULL DEFAULT 0, "recurrence_source_id" INTEGER NULL, "recurrence_anchor_date" INTEGER NULL, "is_recurrence_override" INTEGER NOT NULL DEFAULT 0 CHECK ("is_recurrence_override" IN (0, 1)), "is_skipped" INTEGER NOT NULL DEFAULT 0 CHECK ("is_skipped" IN (0, 1)), "deleted_at" INTEGER NULL, "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL)',
+  'CREATE TABLE "user_settings" ("id" INTEGER NOT NULL, "username" TEXT NOT NULL DEFAULT \'\', "onboarding_done" INTEGER NOT NULL DEFAULT 0 CHECK ("onboarding_done" IN (0, 1)), "theme_mode" INTEGER NOT NULL DEFAULT 2, "task_reminders" INTEGER NOT NULL DEFAULT 1 CHECK ("task_reminders" IN (0, 1)), "journal_reminder" INTEGER NOT NULL DEFAULT 1 CHECK ("journal_reminder" IN (0, 1)), "mood_reminder" INTEGER NOT NULL DEFAULT 1 CHECK ("mood_reminder" IN (0, 1)), "reminder_time" TEXT NOT NULL DEFAULT \'20:00\', "focus_minutes" INTEGER NOT NULL DEFAULT 25, "short_break_minutes" INTEGER NOT NULL DEFAULT 5, "long_break_minutes" INTEGER NOT NULL DEFAULT 15, "long_break_every" INTEGER NOT NULL DEFAULT 4, "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, PRIMARY KEY ("id"))',
+  'CREATE INDEX idx_focus_sessions_started ON focus_sessions(started_at)',
+  'CREATE INDEX idx_focus_sessions_status ON focus_sessions(status)',
+  'CREATE INDEX idx_goal_progress_date ON goal_progress(date)',
+  'CREATE INDEX idx_goal_progress_goal ON goal_progress(goal_id)',
+  'CREATE UNIQUE INDEX idx_goal_progress_session ON goal_progress(goal_id, session_key) WHERE session_key IS NOT NULL',
+  'CREATE INDEX idx_journal_entries_date ON journal_entries(date)',
+  'CREATE INDEX idx_mood_records_date ON mood_records(date)',
+  'CREATE INDEX idx_schedule_blocks_date ON schedule_blocks(date)',
+  'CREATE INDEX idx_schedule_blocks_task ON schedule_blocks(task_id)',
+  'CREATE INDEX idx_tasks_completed_at ON tasks(completed_at)',
+  'CREATE INDEX idx_tasks_deleted ON tasks(deleted_at)',
+  'CREATE INDEX idx_tasks_due_date ON tasks(due_date)',
+  'CREATE INDEX idx_tasks_is_completed ON tasks(is_completed)',
+  'CREATE INDEX idx_tasks_parent ON tasks(parent_task_id)',
+  'CREATE UNIQUE INDEX idx_tasks_recurrence ON tasks(recurrence_source_id, due_date) WHERE recurrence_source_id IS NOT NULL AND due_date IS NOT NULL',
+];

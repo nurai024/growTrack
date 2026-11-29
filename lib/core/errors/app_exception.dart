@@ -28,6 +28,14 @@ class ValidationException extends AppException {
   const ValidationException(super.message) : super(code: 'validation');
 }
 
+/// A planner time block collides with another block. The message names the
+/// conflicting block so the user can fix the schedule without guessing.
+class ScheduleConflictException extends ValidationException {
+  const ScheduleConflictException(super.message, {this.conflictingBlockId});
+
+  final int? conflictingBlockId;
+}
+
 /// Converts any thrown object into a message that is safe to show in the UI.
 String messageFor(Object error) {
   return switch (error) {

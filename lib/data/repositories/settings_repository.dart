@@ -68,6 +68,18 @@ class SettingsRepository {
   }) =>
       _dao.setReminders(tasks: tasks, journal: journal, mood: mood, time: time);
 
+  Future<void> setFocusPreferences({
+    int? focusMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+    int? longBreakEvery,
+  }) => _dao.setFocusPreferences(
+    focusMinutes: focusMinutes,
+    shortBreakMinutes: shortBreakMinutes,
+    longBreakMinutes: longBreakMinutes,
+    longBreakEvery: longBreakEvery,
+  );
+
   Future<void> resetStatistics() => _db.resetStatistics();
 
   /// Erases the database and every SharedPreferences value the app owns, so

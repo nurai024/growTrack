@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../../core/navigation/app_navigation.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -24,9 +25,61 @@ class ProductivityHero extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.gtColors;
     final level = snapshot.level;
+    final media = MediaQuery.of(context);
+    // Landscape phones have little vertical room. A compact, horizontal hero
+    // keeps the numbers visible instead of pushing them below the fold.
+    final compact = media.orientation == Orientation.landscape;
+    final ringSize = compact ? 132.0 : 186.0;
+
+    final header = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Today\'s productivity', style: theme.textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.xs),
+              LevelBadge(level: level, dense: compact),
+            ],
+          ),
+        ),
+        Text(
+          Formatters.dayMonth(snapshot.day),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    final ring = ProgressRing(
+      progress: snapshot.percentage / 100,
+      size: ringSize,
+      strokeWidth: compact ? 12 : 16,
+      gradientColors: [level.color, colors.accentGradient.last],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${snapshot.percentage.toStringAsFixed(0)}%',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontSize: compact ? 30 : 40,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            snapshot.hasTrackedToday
+                ? '${Formatters.hours(snapshot.usefulHours)} useful hours'
+                : 'Not tracked yet',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
 
     return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -35,67 +88,42 @@ class ProductivityHero extends StatelessWidget {
           theme.colorScheme.surfaceContainer.withValues(alpha: 0.9),
         ],
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: compact
+          ? Column(
+              children: [
+                header,
+                const SizedBox(height: AppSpacing.md),
+                Row(
                   children: [
-                    Text(
-                      'Today\'s productivity',
-                      style: theme.textTheme.bodySmall,
+                    ring,
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Text(
+                        level.description,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    LevelBadge(level: level),
                   ],
                 ),
-              ),
-              Text(
-                Formatters.dayMonth(snapshot.day),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          ProgressRing(
-            progress: snapshot.percentage / 100,
-            size: 186,
-            strokeWidth: 16,
-            gradientColors: [level.color, colors.accentGradient.last],
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+              ],
+            )
+          : Column(
               children: [
+                header,
+                const SizedBox(height: AppSpacing.lg),
+                ring,
+                const SizedBox(height: AppSpacing.lg),
                 Text(
-                  '${snapshot.percentage.toStringAsFixed(0)}%',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  snapshot.hasTrackedToday
-                      ? '${Formatters.hours(snapshot.usefulHours)} useful hours'
-                      : 'Not tracked yet',
+                  level.description,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            level.description,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -141,7 +169,9 @@ class StatsRow extends StatelessWidget {
     return GlassCard(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final columns = constraints.maxWidth < 320 ? 1 : 2;
+          final columns = constraints.maxWidth < 320
+              ? 1
+              : (constraints.maxWidth >= 600 ? 4 : 2);
           final tileWidth =
               (constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns;
           return Wrap(
@@ -176,7 +206,7 @@ class MoodAndGoalsRow extends StatelessWidget {
         children: [
           Expanded(
             child: GlassCard(
-              onTap: () => context.push(Routes.mood),
+              onTap: () => AppNavigation.push(context, Routes.mood),
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,7 +229,7 @@ class MoodAndGoalsRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: GlassCard(
-              onTap: () => context.push(Routes.goals),
+              onTap: () => AppNavigation.push(context, Routes.goals),
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,6 +382,7 @@ class QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
+      (Icons.view_timeline_rounded, 'Planner', Routes.planner),
       (Icons.timelapse_rounded, 'Log hours', Routes.productivity),
       (Icons.mood_rounded, 'Mood', Routes.mood),
       (Icons.auto_stories_rounded, 'Journal', Routes.journal),
@@ -371,7 +402,7 @@ class QuickActions extends StatelessWidget {
           return _QuickAction(
             icon: icon,
             label: label,
-            onTap: () => context.push(route),
+            onTap: () => AppNavigation.push(context, route),
           );
         },
       ),

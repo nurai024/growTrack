@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/constants/enums.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/providers/di_providers.dart';
 import '../../../data/repositories/task_repository.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -32,10 +34,12 @@ class TaskListScreen extends ConsumerWidget {
     final query = TaskQuery(filter: state.filter, category: state.category);
     final tasks = ref.watch(taskListProvider(query));
     final openCount = ref.watch(openTaskCountProvider).value ?? 0;
+    // Keep recurring occurrences materialised while the list is visible.
+    ref.watch(taskRecurrenceSweepProvider);
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(Routes.taskNew),
+        onPressed: () => AppNavigation.push(context, Routes.taskNew),
         icon: const Icon(Icons.add_rounded),
         label: const Text('New task'),
       ),
@@ -74,8 +78,15 @@ class TaskListScreen extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Open planner',
+                      onPressed: () =>
+                          AppNavigation.push(context, Routes.planner),
+                      icon: const Icon(Icons.view_timeline_rounded),
+                    ),
+                    IconButton(
                       tooltip: 'Productivity tracker',
-                      onPressed: () => context.push(Routes.productivity),
+                      onPressed: () =>
+                          AppNavigation.push(context, Routes.productivity),
                       icon: const Icon(Icons.timelapse_rounded),
                     ),
                   ],
@@ -152,7 +163,7 @@ class TaskListScreen extends ConsumerWidget {
                         ? 'Create your first task and it will appear here, even offline.'
                         : 'Try a different filter or category.',
                     actionLabel: 'Create a task',
-                    onAction: () => context.push(Routes.taskNew),
+                    onAction: () => AppNavigation.push(context, Routes.taskNew),
                   ),
                   builder: (data) => RefreshIndicator(
                     onRefresh: () async =>
@@ -171,13 +182,14 @@ class TaskListScreen extends ConsumerWidget {
                         return TaskTile(
                           task: task,
                           busy: state.busyTaskId == task.id,
-                          onTap: () => context.push(Routes.taskDetail(task.id)),
+                          onTap: () => AppNavigation.push(
+                            context,
+                            Routes.taskDetail(task.id),
+                          ),
                           onToggle: () =>
                               _guard(context, () => controller.toggle(task)),
-                          onDelete: () => _guard(
-                            context,
-                            () => controller.deleteTask(task.id),
-                          ),
+                          onDelete: () =>
+                              _delete(context, ref, controller, task),
                         );
                       },
                     ),
@@ -189,6 +201,33 @@ class TaskListScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    TaskListController controller,
+    Task task,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await controller.deleteTask(task.id);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Task moved to Recently Deleted'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () =>
+                  ref.read(taskRepositoryProvider).restoreTask(task.id),
+            ),
+          ),
+        );
+    } catch (error) {
+      if (!context.mounted) return;
+      showAppSnackBar(context, messageFor(error), isError: true);
+    }
   }
 
   Future<void> _guard(

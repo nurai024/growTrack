@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../../../core/navigation/app_navigation.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -24,7 +25,8 @@ class JournalScreen extends ConsumerWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(Routes.journalEntry(today)),
+        onPressed: () =>
+            AppNavigation.push(context, Routes.journalEntry(today)),
         icon: const Icon(Icons.edit_outlined),
         label: const Text('Write today'),
       ),
@@ -58,7 +60,8 @@ class JournalScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: _TodayCard(
                   entries: entries.value ?? const [],
-                  onTap: () => context.push(Routes.journalEntry(today)),
+                  onTap: () =>
+                      AppNavigation.push(context, Routes.journalEntry(today)),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -86,7 +89,8 @@ class JournalScreen extends ConsumerWidget {
                         'Capture the best moment of your day, what you learned '
                         'and what you want to remember.',
                     actionLabel: 'Write today\'s entry',
-                    onAction: () => context.push(Routes.journalEntry(today)),
+                    onAction: () =>
+                        AppNavigation.push(context, Routes.journalEntry(today)),
                   ),
                   builder: (data) => ListView.builder(
                     padding: const EdgeInsets.fromLTRB(
@@ -100,8 +104,10 @@ class JournalScreen extends ConsumerWidget {
                       final entry = data[index];
                       return _EntryCard(
                         entry: entry,
-                        onTap: () =>
-                            context.push(Routes.journalEntry(entry.date)),
+                        onTap: () => AppNavigation.push(
+                          context,
+                          Routes.journalEntry(entry.date),
+                        ),
                       );
                     },
                   ),

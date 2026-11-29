@@ -82,4 +82,28 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
       reminderTime: time == null ? const Value.absent() : Value(time),
     ),
   );
+
+  /// Focus lengths are stored with the rest of the preferences so they survive
+  /// a reinstall of the UI state and are available to the background isolate.
+  Future<void> setFocusPreferences({
+    int? focusMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+    int? longBreakEvery,
+  }) => updateSettings(
+    UserSettingsCompanion(
+      focusMinutes: focusMinutes == null
+          ? const Value.absent()
+          : Value(focusMinutes),
+      shortBreakMinutes: shortBreakMinutes == null
+          ? const Value.absent()
+          : Value(shortBreakMinutes),
+      longBreakMinutes: longBreakMinutes == null
+          ? const Value.absent()
+          : Value(longBreakMinutes),
+      longBreakEvery: longBreakEvery == null
+          ? const Value.absent()
+          : Value(longBreakEvery),
+    ),
+  );
 }

@@ -34,8 +34,9 @@ void main() {
       today: today,
     );
 
-    final comparison =
-        insights.firstWhere((insight) => insight.id == 'weekday_weekend');
+    final comparison = insights.firstWhere(
+      (insight) => insight.id == 'weekday_weekend',
+    );
     expect(comparison.title, 'Weekdays outperform weekends');
     expect(comparison.message, contains('points'));
   });
@@ -71,8 +72,9 @@ void main() {
       ),
       today: today,
     );
-    final goalInsight =
-        insights.firstWhere((insight) => insight.id == 'goals_weak');
+    final goalInsight = insights.firstWhere(
+      (insight) => insight.id == 'goals_weak',
+    );
     expect(goalInsight.message, contains('study'));
   });
 
@@ -89,9 +91,6 @@ void main() {
       ),
       today: today,
     );
-    expect(
-      insights.any((insight) => insight.id == 'mood_correlation'),
-      isTrue,
-    );
+    expect(insights.any((insight) => insight.id == 'mood_correlation'), isTrue);
   });
 }

@@ -7,6 +7,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/recurrence.dart';
+import '../../../shared/widgets/app_dialogs.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -90,10 +92,63 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     ref.read(taskFormControllerProvider.notifier).setDueDate(picked);
   }
 
+  Future<void> _pickRecurrenceEnd(TaskFormState state) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate:
+          state.recurrenceEndDate ?? AppDate.addDays(AppDate.today(), 30),
+      firstDate: state.dueDate ?? AppDate.today(),
+      lastDate: AppDate.addDays(AppDate.today(), 365 * 5),
+      helpText: 'Repeat until',
+    );
+    if (picked == null) return;
+    ref.read(taskFormControllerProvider.notifier).setRecurrenceEndDate(picked);
+  }
+
   Future<void> _save() async {
+    final form = ref.read(taskFormControllerProvider);
+    var applyToSeries = true;
+
+    final existing = widget.task;
+    final existingRecurring =
+        existing != null &&
+        (existing.recurrenceKind != RecurrenceKind.none ||
+            existing.recurrenceSourceId != null);
+
+    if (widget.taskId != null && existingRecurring) {
+      final choice = await showChoiceDialog<bool>(
+        context,
+        title: 'Which occurrences should change?',
+        message:
+            'This task repeats. Choose whether to edit only this occurrence or '
+            'rebuild the remaining future ones.',
+        options: const [
+          AppChoice(
+            value: false,
+            label: 'This occurrence only',
+            description: 'Keeps the rest of the series as it is.',
+            icon: Icons.looks_one_outlined,
+          ),
+          AppChoice(
+            value: true,
+            label: 'This and future occurrences',
+            description:
+                'Updates the repeat rule and rebuilds uncompleted future '
+                'occurrences. Completed history is kept.',
+            icon: Icons.event_repeat_rounded,
+          ),
+        ],
+      );
+      if (choice == null || !mounted) return;
+      applyToSeries = choice;
+    } else if (widget.taskId != null) {
+      // Enabling recurrence on an existing task creates a series.
+      applyToSeries = form.recurrenceKind != RecurrenceKind.none;
+    }
+
     final saved = await ref
         .read(taskFormControllerProvider.notifier)
-        .submit(taskId: widget.taskId);
+        .submit(taskId: widget.taskId, applyToSeries: applyToSeries);
     if (!mounted) return;
     if (saved) {
       showAppSnackBar(
@@ -166,6 +221,20 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
               controller.setPriority(selection.first),
         ),
         const SizedBox(height: AppSpacing.lg),
+        Text('Estimated time', style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.sm),
+        TextFormField(
+          initialValue: state.estimatedInput,
+          keyboardType: TextInputType.number,
+          onChanged: controller.setEstimatedInput,
+          decoration: const InputDecoration(
+            hintText: '30',
+            suffixText: 'min',
+            prefixIcon: Icon(Icons.hourglass_bottom_rounded),
+            helperText: 'Used by the planner to size the time block.',
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         Text('Deadline', style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         GlassCard(
@@ -206,6 +275,124 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           decoration: const InputDecoration(
             hintText: 'Optional details, links or a plan',
             alignLabelWithHint: true,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text('Repeat', style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.sm),
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<RecurrenceKind>(
+                initialValue: state.recurrenceKind,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Repeat pattern',
+                  prefixIcon: Icon(Icons.event_repeat_rounded),
+                ),
+                items: [
+                  for (final kind in RecurrenceKind.values)
+                    DropdownMenuItem(value: kind, child: Text(kind.label)),
+                ],
+                onChanged: (value) =>
+                    value == null ? null : controller.setRecurrenceKind(value),
+              ),
+              if (state.recurrenceKind != RecurrenceKind.none) ...[
+                const SizedBox(height: AppSpacing.md),
+                TextFormField(
+                  initialValue: state.recurrenceIntervalInput,
+                  keyboardType: TextInputType.number,
+                  onChanged: controller.setRecurrenceInterval,
+                  decoration: InputDecoration(
+                    labelText: 'Every',
+                    suffixText: switch (state.recurrenceKind) {
+                      RecurrenceKind.daily => 'days',
+                      RecurrenceKind.monthly => 'months',
+                      _ => 'weeks',
+                    },
+                  ),
+                ),
+                if (state.recurrenceKind == RecurrenceKind.weekly ||
+                    state.recurrenceKind == RecurrenceKind.custom) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    state.recurrenceKind == RecurrenceKind.weekly
+                        ? 'Weekdays (leave empty to use the deadline weekday)'
+                        : 'Weekdays',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    children: [
+                      for (var weekday = 1; weekday <= 7; weekday++)
+                        FilterChip(
+                          label: Text(
+                            RecurrenceRule.weekdayLabels[weekday - 1],
+                          ),
+                          selected: RecurrenceRule.includesWeekday(
+                            state.recurrenceWeekdays,
+                            weekday,
+                          ),
+                          onSelected: (_) =>
+                              controller.toggleRecurrenceWeekday(weekday),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                Text('Create occurrences', style: theme.textTheme.bodySmall),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    for (final mode in RecurrenceMode.values)
+                      ChoiceChip(
+                        label: Text(mode.label),
+                        selected: state.recurrenceMode == mode,
+                        onSelected: (_) => controller.setRecurrenceMode(mode),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    const Icon(Icons.event_busy_rounded, size: 18),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        state.recurrenceEndDate == null
+                            ? 'No end date'
+                            : 'Until ${Formatters.dayMonthYear(state.recurrenceEndDate!)}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    if (state.recurrenceEndDate != null)
+                      IconButton(
+                        tooltip: 'Clear end date',
+                        onPressed: () => controller.setRecurrenceEndDate(null),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                    TextButton(
+                      onPressed: () => _pickRecurrenceEnd(state),
+                      child: const Text('Choose'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  state.recurrence.description,
+                  style: theme.textTheme.labelSmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Occurrences are generated up to 60 days ahead, so future '
+                  'work is visible even if an earlier one is not completed.',
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
+            ],
           ),
         ),
         if (state.error != null) ...[

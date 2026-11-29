@@ -4,12 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/quote_api.dart';
 import '../database/app_database.dart';
 import '../repositories/achievement_repository.dart';
+import '../repositories/focus_repository.dart';
 import '../repositories/goal_repository.dart';
 import '../repositories/journal_repository.dart';
 import '../repositories/mood_repository.dart';
 import '../repositories/productivity_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/quote_repository.dart';
+import '../repositories/schedule_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/task_repository.dart';
 import '../services/notification_service.dart';
@@ -45,6 +47,12 @@ final achievementDaoProvider = Provider(
 final settingsDaoProvider = Provider(
   (ref) => ref.watch(databaseProvider).settingsDao,
 );
+final scheduleDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).scheduleDao,
+);
+final focusDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).focusDao,
+);
 
 // Repositories ---------------------------------------------------------------
 
@@ -70,6 +78,14 @@ final goalRepositoryProvider = Provider(
 
 final achievementRepositoryProvider = Provider(
   (ref) => AchievementRepository(ref.watch(achievementDaoProvider)),
+);
+
+final scheduleRepositoryProvider = Provider(
+  (ref) => ScheduleRepository(ref.watch(scheduleDaoProvider)),
+);
+
+final focusRepositoryProvider = Provider(
+  (ref) => FocusRepository(ref.watch(focusDaoProvider)),
 );
 
 final settingsRepositoryProvider = Provider(
