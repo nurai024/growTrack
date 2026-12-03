@@ -157,9 +157,34 @@ class FocusController extends Notifier<FocusViewState> {
         clearError: true,
       );
       _syncTicker();
+      if (active != null) unawaited(_syncFocusNotification(active));
     } catch (error) {
       if (_disposed) return;
       state = state.copyWith(loading: false, error: messageFor(error));
+    }
+  }
+
+  /// Keeps the completion alert in sync with the stored session. Paused or
+  /// finished sessions cancel it so the user is never pinged about a timer that
+  /// is no longer running.
+  Future<void> _syncFocusNotification(FocusSession session) async {
+    try {
+      final settings = await ref.read(settingsRepositoryProvider).ensureRow();
+      final remaining = FocusClock.remainingSeconds(
+        plannedSeconds: session.plannedSeconds,
+        storedSeconds: session.elapsedSeconds,
+        lastResumedAt: session.lastResumedAt,
+        now: DateTime.now(),
+      );
+      await ref
+          .read(notificationCoordinatorProvider)
+          .scheduleFocusCompletion(
+            session: session,
+            remainingSeconds: remaining,
+            enabled: settings.focusNotifications,
+          );
+    } catch (_) {
+      // Notification scheduling is best-effort; the timer keeps working.
     }
   }
 
@@ -208,6 +233,7 @@ class FocusController extends Notifier<FocusViewState> {
         taskTitles: await _titlesFor(state.history, session),
       );
       _syncTicker();
+      unawaited(_syncFocusNotification(session));
     } on AppException catch (error) {
       if (_disposed) return;
       state = state.copyWith(busy: false, error: error.message);
@@ -224,6 +250,9 @@ class FocusController extends Notifier<FocusViewState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       await _repository.cancel(session.id);
+      unawaited(
+        ref.read(notificationCoordinatorProvider).cancelFocusCompletion(),
+      );
       await _reloadAfterSession('Session cancelled');
     } on AppException catch (error) {
       if (_disposed) return;
@@ -317,6 +346,7 @@ class FocusController extends Notifier<FocusViewState> {
       if (_disposed) return;
       state = state.copyWith(busy: false, session: updated, message: message);
       _syncTicker();
+      unawaited(_syncFocusNotification(updated));
     } on AppException catch (error) {
       if (_disposed) return;
       state = state.copyWith(busy: false, error: error.message);
@@ -351,25 +381,18 @@ class FocusController extends Notifier<FocusViewState> {
     required String message,
   }) async {
     await _repository.complete(session.id);
+    unawaited(
+      ref.read(notificationCoordinatorProvider).cancelFocusCompletion(),
+    );
     final isBreak = session.phase.isBreak;
     await _reloadAfterSession(
       isBreak
           ? 'Break finished — ready to focus again'
           : 'Focus complete. A short break will keep the momentum going.',
     );
-    if (!isBreak) {
-      try {
-        await ref
-            .read(notificationServiceProvider)
-            .showReminder(
-              title: 'Focus session complete',
-              body: 'Nice work. Take a break before the next block.',
-              id: 2001,
-            );
-      } catch (_) {
-        // Notifications are best-effort; the session is already saved.
-      }
-    }
+    // The scheduled completion notification handles the alert even when the
+    // app is in the background; the in-app snackbar above is the foreground
+    // confirmation. Nothing is posted twice.
   }
 
   Future<void> _reloadAfterSession(String message) async {

@@ -69,6 +69,10 @@ class GoalRepository {
     return _dao.setProgress(goal: goal.goal, achievedHours: hours);
   }
 
+  /// Achieved hours per goal type across the full history.
+  Future<Map<GoalType, double>> achievedHoursByType() =>
+      _dao.achievedHoursByType();
+
   Future<Map<GoalType, double>> completionForRange(
     DateTime from,
     DateTime to,

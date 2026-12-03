@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/enums.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
@@ -49,7 +50,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
           top: false,
           child: AsyncStateView<AchievementsData>(
             value: data,
-            loadingLabel: 'Counting your productive days',
+            loadingLabel: 'Counting your real progress',
             onRetry: () => ref.invalidate(achievementsProvider),
             builder: (value) => ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -61,23 +62,17 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
               children: [
                 _StreakHero(data: value),
                 const SizedBox(height: AppSpacing.lg),
-                SectionHeader(
-                  'Badges',
-                  actionLabel:
-                      '${value.unlockedCount}/${value.achievements.length}',
-                ),
-                for (final achievement in value.achievements)
-                  _AchievementCard(
-                    achievement: achievement,
-                    productiveDays: value.streak.totalProductiveDays,
-                  ),
+                for (final entry in value.grouped.entries) ...[
+                  SectionHeader(entry.key),
+                  for (final achievement in entry.value)
+                    _AchievementCard(
+                      achievement: achievement,
+                      current: value.valueFor(achievement),
+                      progress: value.progressFor(achievement),
+                    ),
+                ],
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  'A day counts as productive at '
-                  '${Formatters.percent(60)} or above. Streaks are computed '
-                  'from your tracked hours.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                _CalculationNote(metrics: value.metrics),
               ],
             ),
           ),
@@ -215,7 +210,7 @@ class _StreakHero extends StatelessWidget {
               Expanded(
                 child: StatTile(
                   label: 'Badges unlocked',
-                  value: '${data.unlockedCount}',
+                  value: '${data.unlockedCount}/${data.achievements.length}',
                   icon: Icons.military_tech_outlined,
                   accent: colors.warning,
                 ),
@@ -231,19 +226,18 @@ class _StreakHero extends StatelessWidget {
 class _AchievementCard extends StatelessWidget {
   const _AchievementCard({
     required this.achievement,
-    required this.productiveDays,
+    required this.current,
+    required this.progress,
   });
 
   final Achievement achievement;
-  final int productiveDays;
+  final int current;
+  final double progress;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final unlocked = achievement.unlockedAt != null;
-    final progress = achievement.thresholdDays == 0
-        ? 0.0
-        : (productiveDays / achievement.thresholdDays).clamp(0, 1).toDouble();
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.92, end: 1),
@@ -296,7 +290,7 @@ class _AchievementCard extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
                     child: LinearProgressIndicator(
-                      value: progress,
+                      value: unlocked ? 1 : progress,
                       minHeight: 6,
                     ),
                   ),
@@ -310,7 +304,8 @@ class _AchievementCard extends StatelessWidget {
                 Text(
                   unlocked
                       ? 'Unlocked'
-                      : '$productiveDays/${achievement.thresholdDays}',
+                      : '$current/${achievement.thresholdDays} '
+                            '${achievement.metric.unit}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: unlocked
                         ? AppPalette.warning
@@ -326,6 +321,40 @@ class _AchievementCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CalculationNote extends StatelessWidget {
+  const _CalculationNote({required this.metrics});
+
+  final Map<AchievementMetric, int> metrics;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('How progress is counted', style: theme.textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          for (final metric in AchievementMetric.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(
+                '${metric.unit}: ${metrics[metric] ?? 0} · ${metric.description}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Counters are recalculated from stored rows every time you open '
+            'this screen. No badge is awarded for data that is not there.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }

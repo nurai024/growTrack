@@ -69,6 +69,16 @@ class ScheduleDao extends DatabaseAccessor<AppDatabase>
   Future<int> deleteBlock(int id) =>
       (delete(scheduleBlocks)..where((b) => b.id.equals(id))).go();
 
+  /// Future blocks with a reminder, used by the notification planner.
+  Future<List<ScheduleBlock>> blocksWithReminders(DateTime from) {
+    return (select(scheduleBlocks)..where(
+          (b) =>
+              b.date.isBiggerOrEqualValue(_day(from)) &
+              b.reminderMinutes.isBiggerOrEqualValue(0),
+        ))
+        .get();
+  }
+
   Future<void> clearAll() => delete(scheduleBlocks).go();
 
   static DateTime _day(DateTime value) =>

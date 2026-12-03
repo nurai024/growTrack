@@ -193,6 +193,20 @@ class TaskDao extends DatabaseAccessor<AppDatabase> with _$TaskDaoMixin {
     });
   }
 
+  /// Open tasks with an individual reminder, used by the notification planner.
+  Future<List<Task>> tasksWithReminders() {
+    return (select(tasks)..where(
+          (t) =>
+              t.isCompleted.equals(false) &
+              t.isSkipped.equals(false) &
+              t.deletedAt.isNull() &
+              t.parentTaskId.isNull() &
+              t.dueDate.isNotNull() &
+              t.reminderMinutes.isBiggerOrEqualValue(0),
+        ))
+        .get();
+  }
+
   /// Tasks due within the next [days] days that are still open, used by the
   /// background reminder.
   Future<List<Task>> openTasksDueWithin(int days) {

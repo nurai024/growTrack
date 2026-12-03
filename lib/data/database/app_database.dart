@@ -5,8 +5,11 @@ import '../../core/constants/enums.dart';
 import 'daos/achievement_dao.dart';
 import 'daos/focus_dao.dart';
 import 'daos/goal_dao.dart';
+import 'daos/habit_dao.dart';
 import 'daos/journal_dao.dart';
+import 'daos/long_term_goal_dao.dart';
 import 'daos/mood_dao.dart';
+import 'daos/weekly_reflection_dao.dart';
 import 'daos/productivity_dao.dart';
 import 'daos/schedule_dao.dart';
 import 'daos/settings_dao.dart';
@@ -31,6 +34,12 @@ part 'app_database.g.dart';
     UserSettings,
     ScheduleBlocks,
     FocusSessions,
+    Habits,
+    HabitEntries,
+    HabitSkips,
+    LongTermGoals,
+    Milestones,
+    WeeklyReflections,
   ],
   daos: [
     TaskDao,
@@ -42,6 +51,9 @@ part 'app_database.g.dart';
     SettingsDao,
     ScheduleDao,
     FocusDao,
+    HabitDao,
+    LongTermGoalDao,
+    WeeklyReflectionDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -53,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -99,6 +111,46 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(userSettings, userSettings.longBreakEvery);
         await m.createTable(scheduleBlocks);
         await m.createTable(focusSessions);
+      }
+      // Version 5 adds habits, long-term goals and per-category notification
+      // schedules. New columns are additive; the previous single reminder time
+      // is copied into the new category times so the user's choice survives.
+      if (from < 5) {
+        await m.addColumn(tasks, tasks.reminderMinutes);
+        await m.addColumn(userSettings, userSettings.habitReminders);
+        await m.addColumn(userSettings, userSettings.blockReminders);
+        await m.addColumn(userSettings, userSettings.focusNotifications);
+        await m.addColumn(userSettings, userSettings.taskReminderTime);
+        await m.addColumn(userSettings, userSettings.journalReminderTime);
+        await m.addColumn(userSettings, userSettings.moodReminderTime);
+        await m.addColumn(userSettings, userSettings.habitReminderTime);
+        await m.createTable(habits);
+        await m.createTable(habitEntries);
+        await m.createTable(habitSkips);
+        await m.createTable(longTermGoals);
+        await m.createTable(milestones);
+        await customStatement(
+          'UPDATE user_settings SET '
+          'task_reminder_time = reminder_time, '
+          'journal_reminder_time = reminder_time, '
+          'mood_reminder_time = reminder_time, '
+          'habit_reminder_time = reminder_time',
+        );
+      }
+      // Version 6 enhances journal entries for Stage 4 reflections and adds a
+      // dedicated weekly reflection table. All additions are additive.
+      if (from < 6) {
+        await m.addColumn(journalEntries, journalEntries.gratitude);
+        await m.addColumn(journalEntries, journalEntries.dailyLearning);
+        await m.addColumn(journalEntries, journalEntries.energyLevel);
+        await m.addColumn(journalEntries, journalEntries.guidedReflection);
+        await m.createTable(weeklyReflections);
+      }
+      // Version 7 lets achievements measure study, reading, focus, habit and
+      // journal activity. Older badges default to the productive-day metric,
+      // which is exactly what they already measured.
+      if (from < 7) {
+        await m.addColumn(achievements, achievements.metric);
       }
       await _createIndexes();
     },
@@ -150,6 +202,20 @@ class AppDatabase extends _$AppDatabase {
           'ON focus_sessions(status)',
       'CREATE INDEX IF NOT EXISTS idx_focus_sessions_started '
           'ON focus_sessions(started_at)',
+      'CREATE INDEX IF NOT EXISTS idx_habit_entries_date '
+          'ON habit_entries(date)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_entries_habit_date '
+          'ON habit_entries(habit_id, date)',
+      'CREATE INDEX IF NOT EXISTS idx_habits_deleted '
+          'ON habits(deleted_at)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_skips_habit_date '
+          'ON habit_skips(habit_id, date)',
+      'CREATE INDEX IF NOT EXISTS idx_milestones_goal '
+          'ON milestones(goal_id)',
+      'CREATE INDEX IF NOT EXISTS idx_long_term_goals_category '
+          'ON long_term_goals(category)',
+      'CREATE INDEX IF NOT EXISTS idx_long_term_goals_status '
+          'ON long_term_goals(completed_at, archived_at)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -165,6 +231,9 @@ class AppDatabase extends _$AppDatabase {
     await goalDao.clearAll();
     await scheduleDao.clearAll();
     await focusDao.clearAll();
+    await habitDao.clearAll();
+    await longTermGoalDao.clearAll();
+    await weeklyReflectionDao.clearAll();
     await achievementDao.resetUnlocks();
   });
 

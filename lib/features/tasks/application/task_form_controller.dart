@@ -23,6 +23,7 @@ class TaskFormState {
     this.recurrenceWeekdays = 0,
     this.recurrenceEndDate,
     this.recurrenceMode = RecurrenceMode.scheduled,
+    this.reminderMinutes,
     this.savedTaskId,
     this.sourceTaskId,
   });
@@ -52,6 +53,9 @@ class TaskFormState {
   final int recurrenceWeekdays;
   final DateTime? recurrenceEndDate;
   final RecurrenceMode recurrenceMode;
+
+  /// Minutes from midnight on the due date, or null when disabled.
+  final int? reminderMinutes;
   final int? savedTaskId;
 
   /// Id of the task this form was populated from (`null` for a new task).
@@ -120,6 +124,8 @@ class TaskFormState {
     DateTime? recurrenceEndDate,
     bool clearRecurrenceEndDate = false,
     RecurrenceMode? recurrenceMode,
+    int? reminderMinutes,
+    bool clearReminder = false,
     int? savedTaskId,
     int? sourceTaskId,
   }) {
@@ -141,6 +147,9 @@ class TaskFormState {
           ? null
           : (recurrenceEndDate ?? this.recurrenceEndDate),
       recurrenceMode: recurrenceMode ?? this.recurrenceMode,
+      reminderMinutes: clearReminder
+          ? null
+          : (reminderMinutes ?? this.reminderMinutes),
       savedTaskId: savedTaskId ?? this.savedTaskId,
       sourceTaskId: sourceTaskId ?? this.sourceTaskId,
     );
@@ -181,6 +190,9 @@ class TaskFormController extends Notifier<TaskFormState> {
             recurrenceWeekdays: task.recurrenceWeekdays,
             recurrenceEndDate: task.recurrenceEndDate,
             recurrenceMode: task.recurrenceMode,
+            reminderMinutes: task.reminderMinutes >= 0
+                ? task.reminderMinutes
+                : null,
             sourceTaskId: taskId,
           );
   }
@@ -194,9 +206,13 @@ class TaskFormController extends Notifier<TaskFormState> {
 
   void setDueDate(DateTime? value) {
     state = value == null
-        ? state.copyWith(clearDueDate: true)
+        ? state.copyWith(clearDueDate: true, clearReminder: true)
         : state.copyWith(dueDate: value);
   }
+
+  void setReminderMinutes(int? value) => state = value == null
+      ? state.copyWith(clearReminder: true)
+      : state.copyWith(reminderMinutes: value);
 
   void setEstimatedInput(String value) =>
       state = state.copyWith(estimatedInput: value, clearError: true);
@@ -253,6 +269,7 @@ class TaskFormController extends Notifier<TaskFormState> {
           notes: state.notes,
           dueDate: state.dueDate,
           estimatedMinutes: state.estimatedMinutes,
+          reminderMinutes: state.reminderMinutes,
           recurrence: state.recurrence,
         );
         state = state.copyWith(isSaving: false, savedTaskId: id);
@@ -265,6 +282,7 @@ class TaskFormController extends Notifier<TaskFormState> {
           notes: state.notes,
           dueDate: state.dueDate,
           estimatedMinutes: state.estimatedMinutes,
+          reminderMinutes: state.reminderMinutes,
           // A "this occurrence only" edit must not rewrite the series rule.
           recurrence: applyToSeries ? state.recurrence : null,
           applyToSeries: applyToSeries,

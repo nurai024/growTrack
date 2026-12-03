@@ -387,7 +387,10 @@ class QuickActions extends StatelessWidget {
       (Icons.mood_rounded, 'Mood', Routes.mood),
       (Icons.auto_stories_rounded, 'Journal', Routes.journal),
       (Icons.timer_rounded, 'Focus', Routes.pomodoro),
+      (Icons.repeat_rounded, 'Habits', Routes.habits),
+      (Icons.flag_rounded, 'Goals', Routes.longTermGoals),
       (Icons.calendar_month_rounded, 'Calendar', Routes.calendar),
+      (Icons.assessment_outlined, 'Review', Routes.weeklyReview),
       (Icons.emoji_events_rounded, 'Awards', Routes.achievements),
     ];
 

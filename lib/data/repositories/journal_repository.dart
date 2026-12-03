@@ -10,6 +10,10 @@ class JournalDraft {
     this.learned = '',
     this.thoughts = '',
     this.reflection = '',
+    this.gratitude = '',
+    this.dailyLearning = '',
+    this.energyLevel = 3,
+    this.guidedReflection = '',
   });
 
   final DateTime date;
@@ -17,12 +21,19 @@ class JournalDraft {
   final String learned;
   final String thoughts;
   final String reflection;
+  final String gratitude;
+  final String dailyLearning;
+  final int energyLevel;
+  final String guidedReflection;
 
   bool get isEmpty =>
       bestMoment.trim().isEmpty &&
       learned.trim().isEmpty &&
       thoughts.trim().isEmpty &&
-      reflection.trim().isEmpty;
+      reflection.trim().isEmpty &&
+      gratitude.trim().isEmpty &&
+      dailyLearning.trim().isEmpty &&
+      guidedReflection.trim().isEmpty;
 }
 
 class JournalRepository {
@@ -38,6 +49,11 @@ class JournalRepository {
 
   Future<JournalEntry?> findDay(DateTime day) => _dao.findByDay(day);
 
+  /// All entries, oldest first. Used for journal consistency statistics.
+  Future<List<JournalEntry>> all() => _dao.getAll();
+
+  Future<int> count() => _dao.count();
+
   /// Saves the entry for its date. An entry with no content is rejected so the
   /// journal list never fills with blank rows.
   Future<int> saveEntry(JournalDraft draft) {
@@ -52,6 +68,10 @@ class JournalRepository {
       learned: draft.learned.trim(),
       thoughts: draft.thoughts.trim(),
       reflection: draft.reflection.trim(),
+      gratitude: draft.gratitude.trim(),
+      dailyLearning: draft.dailyLearning.trim(),
+      energyLevel: draft.energyLevel,
+      guidedReflection: draft.guidedReflection.trim(),
     );
   }
 

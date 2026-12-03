@@ -64,9 +64,27 @@ class SettingsRepository {
     bool? tasks,
     bool? journal,
     bool? mood,
+    bool? habits,
+    bool? blocks,
+    bool? focus,
     String? time,
-  }) =>
-      _dao.setReminders(tasks: tasks, journal: journal, mood: mood, time: time);
+    String? taskTime,
+    String? journalTime,
+    String? moodTime,
+    String? habitTime,
+  }) => _dao.setReminders(
+    tasks: tasks,
+    journal: journal,
+    mood: mood,
+    habits: habits,
+    blocks: blocks,
+    focus: focus,
+    time: time,
+    taskTime: taskTime,
+    journalTime: journalTime,
+    moodTime: moodTime,
+    habitTime: habitTime,
+  );
 
   Future<void> setFocusPreferences({
     int? focusMinutes,

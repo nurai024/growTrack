@@ -6,10 +6,12 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/reflection_prompts.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/journal_providers.dart';
+import 'widgets/energy_selector.dart';
 
 class JournalEditorScreen extends ConsumerWidget {
   const JournalEditorScreen({required this.date, super.key});
@@ -59,18 +61,29 @@ class _JournalForm extends ConsumerStatefulWidget {
 
 class _JournalFormState extends ConsumerState<_JournalForm> {
   final _bestMoment = TextEditingController();
-  final _learned = TextEditingController();
+  final _gratitude = TextEditingController();
+  final _dailyLearning = TextEditingController();
   final _thoughts = TextEditingController();
-  final _reflection = TextEditingController();
+  final _guidedReflection = TextEditingController();
+  int _energyLevel = 3;
+
+  String get _prompt => ReflectionPrompts.forDay(widget.day);
 
   @override
   void initState() {
     super.initState();
     final existing = widget.existing;
     _bestMoment.text = existing?.bestMoment ?? '';
-    _learned.text = existing?.learned ?? '';
+    _gratitude.text = existing?.gratitude ?? '';
     _thoughts.text = existing?.thoughts ?? '';
-    _reflection.text = existing?.reflection ?? '';
+    // Legacy entries stored learning and reflection in the old columns only.
+    _dailyLearning.text = (existing?.dailyLearning.isNotEmpty ?? false)
+        ? existing!.dailyLearning
+        : (existing?.learned ?? '');
+    _energyLevel = existing?.energyLevel ?? 3;
+    _guidedReflection.text = (existing?.guidedReflection.isNotEmpty ?? false)
+        ? existing!.guidedReflection
+        : (existing?.reflection ?? '');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref
@@ -82,9 +95,10 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
   @override
   void dispose() {
     _bestMoment.dispose();
-    _learned.dispose();
+    _gratitude.dispose();
+    _dailyLearning.dispose();
     _thoughts.dispose();
-    _reflection.dispose();
+    _guidedReflection.dispose();
     super.dispose();
   }
 
@@ -92,9 +106,25 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
     final controller = ref.read(journalEditorControllerProvider.notifier);
     controller
       ..setBestMoment(_bestMoment.text)
-      ..setLearned(_learned.text)
+      ..setGratitude(_gratitude.text)
+      ..setDailyLearning(_dailyLearning.text)
       ..setThoughts(_thoughts.text)
-      ..setReflection(_reflection.text);
+      ..setEnergyLevel(_energyLevel)
+      ..setGuidedReflection(_guidedReflection.text);
+  }
+
+  void _usePrompt() {
+    final text = _guidedReflection.text.trim();
+    final next = text.isEmpty ? '$_prompt\n' : '${_guidedReflection.text}\n$_prompt\n';
+    setState(() {
+      _guidedReflection.text = next;
+      _guidedReflection.selection = TextSelection.collapsed(
+        offset: next.length,
+      );
+    });
+    ref
+        .read(journalEditorControllerProvider.notifier)
+        .setGuidedReflection(next);
   }
 
   Future<void> _save() async {
@@ -153,28 +183,74 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
       ),
       children: [
         GlassCard(
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.auto_awesome_rounded,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  'Memorable Moment of the Day',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              if (widget.existing != null)
-                IconButton(
-                  tooltip: 'Delete entry',
-                  onPressed: _delete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    color: theme.colorScheme.error,
+              Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    color: theme.colorScheme.primary,
                   ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      'Daily reflection',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (widget.existing != null)
+                    IconButton(
+                      tooltip: 'Delete entry',
+                      onPressed: _delete,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Prompt for this day',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+              const SizedBox(height: 2),
+              Text(_prompt, style: theme.textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _usePrompt,
+                  icon: const Icon(Icons.add_comment_outlined, size: 16),
+                  label: const Text('Add to reflection'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              EnergySelector(
+                value: _energyLevel,
+                onChanged: (value) {
+                  setState(() => _energyLevel = value);
+                  ref
+                      .read(journalEditorControllerProvider.notifier)
+                      .setEnergyLevel(value);
+                },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Energy is stored with the entry, so you can compare how you '
+                'felt with what you actually got done.',
+                style: theme.textTheme.bodySmall,
+              ),
             ],
           ),
         ),
@@ -186,9 +262,15 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
           icon: Icons.star_outline_rounded,
         ),
         _PromptField(
-          label: 'What I learned',
+          label: 'Gratitude',
+          hint: 'Three things, people or moments you are thankful for',
+          controller: _gratitude,
+          icon: Icons.favorite_outline_rounded,
+        ),
+        _PromptField(
+          label: 'Daily learning',
           hint: 'One idea, skill or lesson from today',
-          controller: _learned,
+          controller: _dailyLearning,
           icon: Icons.lightbulb_outline_rounded,
         ),
         _PromptField(
@@ -198,13 +280,13 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
           icon: Icons.chat_bubble_outline_rounded,
         ),
         _PromptField(
-          label: 'Reflection',
-          hint: 'What would you do differently tomorrow?',
-          controller: _reflection,
+          label: 'Guided reflection',
+          hint: 'Answer the prompt above or write freely',
+          controller: _guidedReflection,
           icon: Icons.self_improvement_rounded,
           lines: 3,
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         GradientButton(
           label: widget.existing == null ? 'Save entry' : 'Update entry',
           icon: Icons.save_outlined,
@@ -213,7 +295,8 @@ class _JournalFormState extends ConsumerState<_JournalForm> {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Entries are stored on this device only.',
+          'Entries are stored on this device only. Saving mirrors your learning '
+          'and reflection into the original fields so nothing older is lost.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall,
         ),

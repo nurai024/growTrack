@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 
 import 'schema_v4.dart';
+import 'schema_v5.dart';
 
 /// Creates an in-memory database with the schema and rows of an older app
 /// version, so migration tests exercise the real `onUpgrade` path instead of a
@@ -12,9 +13,13 @@ import 'schema_v4.dart';
 /// * v3 - adds `goal_progress.session_key` and query indexes.
 /// * v4 - adds recurrence/subtasks/soft delete, planner blocks, focus sessions
 ///   and focus preferences.
+/// * v5 - adds habits, long-term goals/milestones and per-category reminders.
 ///
-/// v3 is described inline and v4 is captured verbatim in `schema_v4.dart`, so
-/// future schema changes are always tested against the exact SQL that shipped.
+/// v3 is described inline while v4 and v5 are captured verbatim in
+/// `schema_v4.dart` and `schema_v5.dart`, so future schema changes are always
+/// tested against the exact SQL that shipped. Keeping v5 is deliberate: it is
+/// the last schema before the Stage 4 reflection columns and achievement
+/// metrics, so it guards both upgrades.
 abstract final class LegacyDatabase {
   static const int taskId = 1;
   static const int goalId = 1;
@@ -24,10 +29,14 @@ abstract final class LegacyDatabase {
   static int _epoch(DateTime value) => value.millisecondsSinceEpoch ~/ 1000;
 
   static NativeDatabase create({required int version}) {
-    assert(version >= 1 && version <= 4, 'Only shipped schemas are offered');
+    assert(version >= 1 && version <= 5, 'Only shipped schemas are offered');
     return NativeDatabase.memory(
       setup: (db) {
-        if (version == 4) {
+        if (version == 5) {
+          for (final statement in schemaV5) {
+            db.execute(statement);
+          }
+        } else if (version == 4) {
           for (final statement in schemaV4) {
             db.execute(statement);
           }
@@ -188,6 +197,36 @@ abstract final class LegacyDatabase {
           "VALUES (1, 'Legacy Anna', 1, 0, 1, 1, 0, "
           "${version >= 2 ? "'07:30', " : ''}$now, $now)",
       if (version >= 4) ..._v4Seed(now: now, day: day),
+      if (version >= 5) ..._v5Seed(now: now, day: day),
+    ];
+  }
+
+  /// Rows that only schema v5 can store: a habit with a completed day, a
+  /// long-term goal with a milestone, and the three achievement rows Stage 3
+  /// shipped. They prove the Stage 4 migration keeps habit, goal and badge
+  /// data intact.
+  static List<String> _v5Seed({required int now, required int day}) {
+    return [
+      "INSERT INTO habits (id, title, schedule_kind, weekdays, kind, "
+          "target_value, start_date, created_at, updated_at) VALUES "
+          "(1, 'Read 20 pages', 0, 127, 0, 1.0, $day, $now, $now)",
+      "INSERT INTO habit_entries (habit_id, date, value, created_at, "
+          "updated_at) VALUES (1, $day, 1.0, $now, $now)",
+      "INSERT INTO long_term_goals (id, title, category, target_value, "
+          "progress_source, manual_progress, created_at, updated_at) "
+          "VALUES (1, 'Read 12 books', 5, 12.0, 0, 4.0, $now, $now)",
+      "INSERT INTO milestones (goal_id, title, is_completed, sort_order, "
+          "created_at, updated_at) VALUES (1, 'First book', 1, 0, $now, $now)",
+      "INSERT INTO achievements (code, title, description, threshold_days) "
+          "VALUES ('streak_3', 'First Steps', '3 productive days', 3)",
+      "INSERT INTO achievements (code, title, description, threshold_days) "
+          "VALUES ('streak_7', 'One Week Strong', '7 productive days', 7)",
+      "INSERT INTO achievements (code, title, description, threshold_days) "
+          "VALUES ('streak_30', 'Growth Master', '30 productive days', 30)",
+      // Distinct per-category times prove v5 settings survive v6 and v7.
+      "UPDATE user_settings SET task_reminder_time = '06:15', "
+          "journal_reminder_time = '21:30', mood_reminder_time = '22:45', "
+          "habit_reminder_time = '07:05' WHERE id = 1",
     ];
   }
 

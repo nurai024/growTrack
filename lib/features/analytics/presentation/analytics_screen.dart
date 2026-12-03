@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/encouraging_labels.dart';
 import '../../../domain/insights_engine.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
@@ -57,6 +58,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         'Analytics',
                         style: theme.textTheme.headlineMedium,
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Weekly review',
+                      onPressed: () =>
+                          AppNavigation.push(context, Routes.weeklyReview),
+                      icon: const Icon(Icons.assessment_outlined),
                     ),
                     IconButton(
                       tooltip: 'Calendar',
@@ -251,6 +258,11 @@ class _HeadlineCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Average productivity', style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            EncouragingLabels.productivity(data.average),
+            style: theme.textTheme.titleSmall,
+          ),
           const SizedBox(height: AppSpacing.xs),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,

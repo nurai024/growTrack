@@ -25,6 +25,10 @@ class JournalEditorState {
     required this.reflection,
     required this.isSaving,
     required this.initialised,
+    this.gratitude = '',
+    this.dailyLearning = '',
+    this.energyLevel = 3,
+    this.guidedReflection = '',
     this.entryId,
     this.error,
   });
@@ -35,6 +39,10 @@ class JournalEditorState {
       learned = '',
       thoughts = '',
       reflection = '',
+      gratitude = '',
+      dailyLearning = '',
+      energyLevel = 3,
+      guidedReflection = '',
       isSaving = false,
       initialised = false,
       entryId = null,
@@ -45,6 +53,10 @@ class JournalEditorState {
   final String learned;
   final String thoughts;
   final String reflection;
+  final String gratitude;
+  final String dailyLearning;
+  final int energyLevel;
+  final String guidedReflection;
   final bool isSaving;
   final bool initialised;
   final int? entryId;
@@ -54,7 +66,10 @@ class JournalEditorState {
       bestMoment.trim().isNotEmpty ||
       learned.trim().isNotEmpty ||
       thoughts.trim().isNotEmpty ||
-      reflection.trim().isNotEmpty;
+      reflection.trim().isNotEmpty ||
+      gratitude.trim().isNotEmpty ||
+      dailyLearning.trim().isNotEmpty ||
+      guidedReflection.trim().isNotEmpty;
 
   JournalEditorState copyWith({
     DateTime? date,
@@ -62,6 +77,10 @@ class JournalEditorState {
     String? learned,
     String? thoughts,
     String? reflection,
+    String? gratitude,
+    String? dailyLearning,
+    int? energyLevel,
+    String? guidedReflection,
     bool? isSaving,
     bool? initialised,
     int? entryId,
@@ -74,6 +93,10 @@ class JournalEditorState {
       learned: learned ?? this.learned,
       thoughts: thoughts ?? this.thoughts,
       reflection: reflection ?? this.reflection,
+      gratitude: gratitude ?? this.gratitude,
+      dailyLearning: dailyLearning ?? this.dailyLearning,
+      energyLevel: energyLevel ?? this.energyLevel,
+      guidedReflection: guidedReflection ?? this.guidedReflection,
       isSaving: isSaving ?? this.isSaving,
       initialised: initialised ?? this.initialised,
       entryId: entryId ?? this.entryId,
@@ -81,12 +104,19 @@ class JournalEditorState {
     );
   }
 
+  /// Writes the enhanced fields and mirrors them onto the original `learned`
+  /// and `reflection` columns. Older rows and reports read those columns, so
+  /// mirroring keeps legacy data visible after the Stage 4 editor change.
   JournalDraft toDraft() => JournalDraft(
     date: date,
     bestMoment: bestMoment,
-    learned: learned,
+    learned: dailyLearning.isNotEmpty ? dailyLearning : learned,
     thoughts: thoughts,
-    reflection: reflection,
+    reflection: guidedReflection.isNotEmpty ? guidedReflection : reflection,
+    gratitude: gratitude,
+    dailyLearning: dailyLearning,
+    energyLevel: energyLevel,
+    guidedReflection: guidedReflection,
   );
 }
 
@@ -103,6 +133,16 @@ class JournalEditorController extends Notifier<JournalEditorState> {
       learned: existing?.learned ?? '',
       thoughts: existing?.thoughts ?? '',
       reflection: existing?.reflection ?? '',
+      gratitude: existing?.gratitude ?? '',
+      // Entries written before Stage 4 only have `learned` / `reflection`.
+      // Hydrating the enhanced fields from them means no old text is hidden.
+      dailyLearning: (existing?.dailyLearning.isNotEmpty ?? false)
+          ? existing!.dailyLearning
+          : (existing?.learned ?? ''),
+      energyLevel: existing?.energyLevel ?? 3,
+      guidedReflection: (existing?.guidedReflection.isNotEmpty ?? false)
+          ? existing!.guidedReflection
+          : (existing?.reflection ?? ''),
       isSaving: false,
       initialised: true,
       entryId: existing?.id,
@@ -113,6 +153,12 @@ class JournalEditorController extends Notifier<JournalEditorState> {
   void setLearned(String value) => state = state.copyWith(learned: value);
   void setThoughts(String value) => state = state.copyWith(thoughts: value);
   void setReflection(String value) => state = state.copyWith(reflection: value);
+  void setGratitude(String value) => state = state.copyWith(gratitude: value);
+  void setDailyLearning(String value) =>
+      state = state.copyWith(dailyLearning: value);
+  void setEnergyLevel(int value) => state = state.copyWith(energyLevel: value);
+  void setGuidedReflection(String value) =>
+      state = state.copyWith(guidedReflection: value);
 
   Future<bool> save() async {
     if (!state.hasContent) {

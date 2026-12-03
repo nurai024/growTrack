@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/minute_time.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/providers/di_providers.dart';
 import '../../../domain/recurrence.dart';
@@ -338,6 +339,16 @@ class _TaskDetailBodyState extends ConsumerState<_TaskDetailBody> {
                   icon: Icons.hourglass_bottom_rounded,
                   label: 'Estimated',
                   value: '${task.estimatedMinutes} min',
+                ),
+              ],
+              if (task.dueDate != null) ...[
+                const Divider(height: AppSpacing.xl),
+                _MetaRow(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Reminder',
+                  value: task.reminderMinutes >= 0
+                      ? MinuteTime.format(task.reminderMinutes)
+                      : 'Off',
                 ),
               ],
               const Divider(height: AppSpacing.xl),

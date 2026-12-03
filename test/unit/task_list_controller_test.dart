@@ -25,6 +25,7 @@ void main() {
     recurrenceInterval: 1,
     recurrenceWeekdays: 0,
     recurrenceMode: RecurrenceMode.scheduled,
+    reminderMinutes: -1,
     isRecurrenceOverride: false,
     isSkipped: false,
     createdAt: DateTime(2026, 11, 1),

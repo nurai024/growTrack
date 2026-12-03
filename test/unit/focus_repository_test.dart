@@ -53,14 +53,17 @@ void main() {
 
   test('restores a session that finished while the app was closed', () async {
     final now = DateTime.now();
+    // Stay inside today so the session is counted by today's stats even when
+    // the suite runs a few minutes after midnight.
+    final start = DateTime(now.year, now.month, now.day);
     final id = await database.focusDao.insertSession(
       FocusSessionsCompanion.insert(
         taskId: const Value(null),
         phase: FocusPhase.focus,
         status: FocusStatus.running,
         plannedSeconds: 60,
-        startedAt: now.subtract(const Duration(minutes: 10)),
-        lastResumedAt: Value(now.subtract(const Duration(minutes: 10))),
+        startedAt: start,
+        lastResumedAt: Value(start),
         createdAt: now,
         updatedAt: now,
       ),

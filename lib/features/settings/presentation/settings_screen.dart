@@ -162,50 +162,103 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       GlassCard(
                         child: Column(
                           children: [
-                            _SwitchRow(
+                            Text(
+                              'Each category has its own switch and time, so one '
+                              'finished activity never silences another.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            _NotificationCategory(
                               icon: Icons.checklist_rounded,
-                              title: 'Task reminders',
-                              subtitle: 'Remind me about tasks due soon',
-                              value: data.taskReminders,
-                              onChanged: (value) => ref
+                              title: 'Tasks',
+                              subtitle: 'Individual task reminders and digest',
+                              enabled: data.taskReminders,
+                              time: data.taskReminderTime,
+                              onEnabled: (value) => ref
                                   .read(settingsRepositoryProvider)
                                   .setReminders(tasks: value),
+                              onTime: () => _pickReminderTime(
+                                data.taskReminderTime,
+                                task: true,
+                              ),
                             ),
-                            _SwitchRow(
+                            _NotificationCategory(
                               icon: Icons.menu_book_rounded,
-                              title: 'Journal reminders',
-                              subtitle:
-                                  'Prompt the memorable moment of the day',
-                              value: data.journalReminder,
-                              onChanged: (value) => ref
+                              title: 'Journal',
+                              subtitle: 'A prompt for the daily entry',
+                              enabled: data.journalReminder,
+                              time: data.journalReminderTime,
+                              onEnabled: (value) => ref
                                   .read(settingsRepositoryProvider)
                                   .setReminders(journal: value),
+                              onTime: () => _pickReminderTime(
+                                data.journalReminderTime,
+                                journal: true,
+                              ),
                             ),
-                            _SwitchRow(
+                            _NotificationCategory(
                               icon: Icons.mood_rounded,
-                              title: 'Mood reminders',
-                              subtitle: 'Ask for the daily mood check-in',
-                              value: data.moodReminder,
-                              onChanged: (value) => ref
+                              title: 'Mood',
+                              subtitle: 'The daily mood check-in',
+                              enabled: data.moodReminder,
+                              time: data.moodReminderTime,
+                              onEnabled: (value) => ref
                                   .read(settingsRepositoryProvider)
                                   .setReminders(mood: value),
+                              onTime: () => _pickReminderTime(
+                                data.moodReminderTime,
+                                mood: true,
+                              ),
+                            ),
+                            _NotificationCategory(
+                              icon: Icons.repeat_rounded,
+                              title: 'Habits',
+                              subtitle: 'Only on scheduled, non-rest days',
+                              enabled: data.habitReminders,
+                              time: data.habitReminderTime,
+                              onEnabled: (value) => ref
+                                  .read(settingsRepositoryProvider)
+                                  .setReminders(habits: value),
+                              onTime: () => _pickReminderTime(
+                                data.habitReminderTime,
+                                habit: true,
+                              ),
                             ),
                             const Divider(),
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.schedule_rounded),
-                              title: const Text('Reminder time'),
-                              subtitle: const Text(
-                                'Used for the daily notification window',
-                              ),
-                              trailing: Text(
-                                data.reminderTime,
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              onTap: () => _pickReminderTime(data.reminderTime),
+                            _SwitchRow(
+                              icon: Icons.view_timeline_rounded,
+                              title: 'Planner reminders',
+                              subtitle: 'Time-block alerts set in the planner',
+                              value: data.blockReminders,
+                              onChanged: (value) => ref
+                                  .read(settingsRepositoryProvider)
+                                  .setReminders(blocks: value),
+                            ),
+                            _SwitchRow(
+                              icon: Icons.timer_rounded,
+                              title: 'Focus completion',
+                              subtitle:
+                                  'Alert when a focus or break timer ends',
+                              value: data.focusNotifications,
+                              onChanged: (value) => ref
+                                  .read(settingsRepositoryProvider)
+                                  .setReminders(focus: value),
                             ),
                             const Divider(),
                             _NotificationPermissionTile(),
+                            _ExactAlarmTile(),
+                            const SizedBox(height: AppSpacing.sm),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _rescheduleNotifications,
+                                icon: const Icon(
+                                  Icons.event_repeat_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Reschedule notifications'),
+                              ),
+                            ),
                             const SizedBox(height: AppSpacing.sm),
                             Row(
                               children: [
@@ -337,7 +390,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _pickReminderTime(String current) async {
+  Future<void> _pickReminderTime(
+    String current, {
+    bool task = false,
+    bool journal = false,
+    bool mood = false,
+    bool habit = false,
+  }) async {
     final parts = current.split(':');
     final initial = TimeOfDay(
       hour: int.tryParse(parts.first) ?? 20,
@@ -347,7 +406,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (picked == null || !mounted) return;
     final formatted =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    await ref.read(settingsRepositoryProvider).setReminders(time: formatted);
+    final repository = ref.read(settingsRepositoryProvider);
+    await repository.setReminders(
+      time: formatted,
+      taskTime: task ? formatted : null,
+      journalTime: journal ? formatted : null,
+      moodTime: mood ? formatted : null,
+      habitTime: habit ? formatted : null,
+    );
+    if (mounted) await _rescheduleNotifications();
+  }
+
+  Future<void> _rescheduleNotifications() async {
+    final coordinator = ref.read(notificationCoordinatorProvider);
+    await coordinator.sync();
+    if (!mounted) return;
+    final pending = await ref.read(notificationServiceProvider).pending();
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      'Notification schedule refreshed (${pending.length} pending).',
+    );
   }
 
   Future<void> _runBackgroundNow() async {
@@ -390,8 +469,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await _confirm(
       title: 'Reset statistics?',
       message:
-          'Tasks, productivity records, moods, journal entries, goals and '
-          'achievement unlocks will be deleted. Your profile and theme stay.',
+          'Tasks, productivity records, moods, journal entries, daily goals, '
+          'habits, long-term goals and achievement unlocks will be deleted. '
+          'Your profile and theme stay.',
       action: 'Reset',
     );
     if (!confirmed) return;
@@ -463,6 +543,84 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(moodDaysProvider);
     ref.invalidate(achievementsProvider);
     ref.invalidate(dashboardProvider);
+  }
+}
+
+class _NotificationCategory extends StatelessWidget {
+  const _NotificationCategory({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.enabled,
+    required this.time,
+    required this.onEnabled,
+    required this.onTime,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool enabled;
+  final String time;
+  final ValueChanged<bool> onEnabled;
+  final VoidCallback onTime;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(icon),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          value: enabled,
+          onChanged: onEnabled,
+        ),
+        if (enabled)
+          ListTile(
+            contentPadding: const EdgeInsets.only(left: 40),
+            dense: true,
+            leading: const Icon(Icons.schedule_rounded, size: 18),
+            title: const Text('Time'),
+            trailing: Text(time, style: Theme.of(context).textTheme.titleSmall),
+            onTap: onTime,
+          ),
+      ],
+    );
+  }
+}
+
+class _ExactAlarmTile extends ConsumerWidget {
+  const _ExactAlarmTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final exact = ref.watch(exactAlarmProvider);
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(Icons.alarm_rounded, color: theme.colorScheme.primary),
+      title: const Text('Exact alarm access'),
+      subtitle: Text(
+        exact.when(
+          data: (allowed) => allowed ? 'Granted - reminders can fire on time' : 'Not granted - Android may deliver reminders a few minutes late',
+          loading: () => 'Checking…',
+          error: (error, _) => 'Could not read the system state',
+        ),
+      ),
+      trailing: exact.value == true
+          ? Icon(Icons.check_circle_rounded, color: context.gtColors.success)
+          : TextButton(
+              onPressed: () async {
+                await ref
+                    .read(notificationServiceProvider)
+                    .requestExactAlarmsPermission();
+                ref.invalidate(exactAlarmProvider);
+              },
+              child: const Text('Allow'),
+            ),
+    );
   }
 }
 

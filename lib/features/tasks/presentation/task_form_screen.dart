@@ -6,6 +6,7 @@ import '../../../core/constants/enums.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/minute_time.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/recurrence.dart';
 import '../../../shared/widgets/app_dialogs.dart';
@@ -103,6 +104,20 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     );
     if (picked == null) return;
     ref.read(taskFormControllerProvider.notifier).setRecurrenceEndDate(picked);
+  }
+
+  Future<void> _pickReminder() async {
+    final state = ref.read(taskFormControllerProvider);
+    final current = state.reminderMinutes ?? 9 * 60;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+      helpText: 'Remind me at',
+    );
+    if (picked == null) return;
+    ref
+        .read(taskFormControllerProvider.notifier)
+        .setReminderMinutes(picked.hour * 60 + picked.minute);
   }
 
   Future<void> _save() async {
@@ -264,6 +279,40 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
             ],
           ),
         ),
+        if (state.dueDate != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.notifications_none_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    state.reminderMinutes == null
+                        ? 'No reminder for this task'
+                        : 'Remind me at '
+                              '${MinuteTime.format(state.reminderMinutes!)}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                if (state.reminderMinutes != null)
+                  IconButton(
+                    tooltip: 'Clear reminder',
+                    onPressed: () => controller.setReminderMinutes(null),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  ),
+                TextButton(onPressed: _pickReminder, child: const Text('Set')),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         Text('Notes', style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),

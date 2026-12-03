@@ -11,8 +11,16 @@ import '../../features/authentication/presentation/signup_screen.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/goals/presentation/goals_screen.dart';
+import '../../features/goals/presentation/long_term_goal_detail_screen.dart';
+import '../../features/goals/presentation/long_term_goal_form_screen.dart';
+import '../../features/goals/presentation/long_term_goals_screen.dart';
+import '../../features/habits/presentation/habit_detail_screen.dart';
+import '../../features/habits/presentation/habit_form_screen.dart';
+import '../../features/habits/presentation/habits_screen.dart';
 import '../../features/journal/presentation/journal_editor_screen.dart';
 import '../../features/journal/presentation/journal_screen.dart';
+import '../../features/journal/presentation/weekly_reflection_screen.dart';
+import '../../features/journal/presentation/weekly_review_screen.dart';
 import '../../features/mood/presentation/mood_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/planner/presentation/planner_screen.dart';
@@ -139,6 +147,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: Routes.journal,
                 builder: (context, state) => const JournalScreen(),
                 routes: [
+                  // Literal routes must come before `:date`, otherwise
+                  // `/journal/weekly` would be parsed as a day argument.
+                  GoRoute(
+                    path: 'weekly',
+                    builder: (context, state) =>
+                        const WeeklyReflectionScreen(),
+                  ),
                   GoRoute(
                     path: ':date',
                     builder: (context, state) => JournalEditorScreen(
@@ -176,8 +191,60 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const GoalsScreen(),
       ),
       GoRoute(
+        path: Routes.habits,
+        builder: (context, state) => const HabitsScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const HabitFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => HabitDetailScreen(
+              habitId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => HabitFormScreen(
+                  habitId: int.tryParse(state.pathParameters['id'] ?? ''),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.longTermGoals,
+        builder: (context, state) => const LongTermGoalsScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const LongTermGoalFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => LongTermGoalDetailScreen(
+              goalId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => LongTermGoalFormScreen(
+                  goalId: int.tryParse(state.pathParameters['id'] ?? ''),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
         path: Routes.calendar,
         builder: (context, state) => const CalendarScreen(),
+      ),
+      GoRoute(
+        path: Routes.weeklyReview,
+        builder: (context, state) => const WeeklyReviewScreen(),
       ),
       GoRoute(
         path: Routes.achievements,

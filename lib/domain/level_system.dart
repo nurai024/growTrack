@@ -33,17 +33,17 @@ class ProductivityLevel {
 
   static const lazy = ProductivityLevel(
     index: 0,
-    label: 'Lazy Mode',
-    emoji: '😴',
+    label: 'Gentle Start',
+    emoji: '🌱',
     minInclusive: 0,
     maxExclusive: 30,
-    description: 'Low output today. One small task is enough to start.',
+    description: 'A quieter day. One small task is a real win from here.',
     color: Color(0xFF8E9AAF),
   );
 
   static const improving = ProductivityLevel(
     index: 1,
-    label: 'Improving',
+    label: 'Building Momentum',
     emoji: '📈',
     minInclusive: 30,
     maxExclusive: 60,
@@ -53,7 +53,7 @@ class ProductivityLevel {
 
   static const productive = ProductivityLevel(
     index: 2,
-    label: 'Productive',
+    label: 'Strong Rhythm',
     emoji: '🚀',
     minInclusive: 60,
     maxExclusive: 80,
@@ -63,7 +63,7 @@ class ProductivityLevel {
 
   static const beast = ProductivityLevel(
     index: 3,
-    label: 'Beast Mode',
+    label: 'Peak Flow',
     emoji: '🔥',
     minInclusive: 80,
     maxExclusive: 101,

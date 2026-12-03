@@ -36,3 +36,9 @@ final settingsStreamProvider = StreamProvider<UserSetting>((ref) async* {
 final notificationPermissionProvider = FutureProvider<bool>((ref) {
   return ref.watch(notificationServiceProvider).areNotificationsEnabled();
 });
+
+/// Android 12+ exact-alarm access. Without it notifications still schedule but
+/// Android may deliver them inexactly, which the UI states plainly.
+final exactAlarmProvider = FutureProvider<bool>((ref) {
+  return ref.watch(notificationServiceProvider).canScheduleExact();
+});

@@ -238,6 +238,30 @@ class GoalDao extends DatabaseAccessor<AppDatabase> with _$GoalDaoMixin {
     };
   }
 
+  /// All-time achieved hours per goal type. Used for achievements and the
+  /// study/reading insight, never for a single-day percentage.
+  Future<Map<GoalType, double>> achievedHoursByType() async {
+    final goals = await select(dailyGoals).get();
+    if (goals.isEmpty) return {};
+
+    final sum = goalProgress.achievedHours.sum();
+    final query = selectOnly(goalProgress)
+      ..addColumns([sum, goalProgress.goalId])
+      ..groupBy([goalProgress.goalId]);
+    final rows = await query.get();
+    final achievedByGoal = <int, double>{
+      for (final row in rows)
+        row.read(goalProgress.goalId)!: row.read(sum) ?? 0,
+    };
+
+    final totals = <GoalType, double>{};
+    for (final goal in goals) {
+      totals[goal.type] = (totals[goal.type] ?? 0) +
+          (achievedByGoal[goal.id] ?? 0);
+    }
+    return totals;
+  }
+
   static DateTime _day(DateTime value) =>
       DateTime(value.year, value.month, value.day);
 }

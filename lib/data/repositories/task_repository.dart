@@ -56,6 +56,7 @@ class TaskRepository {
     DateTime? dueDate,
     int? estimatedMinutes,
     int? parentTaskId,
+    int? reminderMinutes,
     RecurrenceRule recurrence = RecurrenceRule.none,
   }) async {
     final cleanTitle = _validTitle(title);
@@ -76,6 +77,7 @@ class TaskRepository {
         dueDate: Value(due),
         estimatedMinutes: Value(estimatedMinutes),
         parentTaskId: Value(parentTaskId),
+        reminderMinutes: Value(reminderMinutes ?? -1),
         recurrenceKind: Value(recurrence.kind),
         recurrenceInterval: Value(recurrence.safeInterval),
         recurrenceWeekdays: Value(recurrence.weekdays),
@@ -109,6 +111,7 @@ class TaskRepository {
     String notes = '',
     DateTime? dueDate,
     int? estimatedMinutes,
+    int? reminderMinutes,
     RecurrenceRule? recurrence,
     bool applyToSeries = false,
   }) async {
@@ -133,6 +136,9 @@ class TaskRepository {
       priority: Value(priority),
       dueDate: Value(resolvedDue),
       estimatedMinutes: Value(estimatedMinutes),
+      reminderMinutes: Value(
+        resolvedDue == null ? -1 : (reminderMinutes ?? -1),
+      ),
       updatedAt: Value(DateTime.now()),
       recurrenceKind: recurrence == null
           ? const Value.absent()
@@ -325,6 +331,7 @@ class TaskRepository {
           priority: anchor.priority,
           dueDate: Value(date),
           estimatedMinutes: Value(anchor.estimatedMinutes),
+          reminderMinutes: Value(anchor.reminderMinutes),
           recurrenceKind: Value(anchor.recurrenceKind),
           recurrenceInterval: Value(anchor.recurrenceInterval),
           recurrenceWeekdays: Value(anchor.recurrenceWeekdays),
@@ -362,6 +369,7 @@ class TaskRepository {
         priority: task.priority,
         dueDate: Value(next),
         estimatedMinutes: Value(task.estimatedMinutes),
+        reminderMinutes: Value(task.reminderMinutes),
         recurrenceKind: Value(task.recurrenceKind),
         recurrenceInterval: Value(task.recurrenceInterval),
         recurrenceWeekdays: Value(task.recurrenceWeekdays),

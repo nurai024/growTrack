@@ -5,6 +5,7 @@ import 'core/constants/app_constants.dart';
 import 'core/providers/clock_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/providers/di_providers.dart';
 import 'features/settings/application/settings_providers.dart';
 
 /// Cached theme instances: building them once keeps theme switches cheap.
@@ -37,11 +38,15 @@ class _GrowTrackAppState extends ConsumerState<GrowTrackApp>
     // The date may have changed while the app was in the background.
     if (state == AppLifecycleState.resumed) {
       ref.read(dayTickProvider.notifier).refresh();
+      // Recompute one-shot reminders after the app was away for a while.
+      ref.read(notificationCoordinatorProvider).sync().catchError((_) {});
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Starts the table-driven notification sync once for the app lifetime.
+    ref.watch(notificationSyncProvider);
     final themePreference = ref.watch(themeControllerProvider);
     final router = ref.watch(appRouterProvider);
 

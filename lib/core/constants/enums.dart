@@ -192,6 +192,133 @@ enum FocusPhase {
   }
 }
 
+/// How often a habit is expected. Stored by index; append new values only.
+enum HabitScheduleKind {
+  daily(0, 'Every day'),
+  weekly(1, 'Weekly'),
+  custom(2, 'Custom days');
+
+  const HabitScheduleKind(this.dbValue, this.label);
+
+  final int dbValue;
+  final String label;
+
+  static HabitScheduleKind fromDb(int value) {
+    for (final kind in HabitScheduleKind.values) {
+      if (kind.dbValue == value) return kind;
+    }
+    return HabitScheduleKind.daily;
+  }
+}
+
+/// Checkbox habits are done or not; measurable habits accumulate a value
+/// (minutes, pages, glasses) against a target.
+enum HabitKind {
+  checkbox(0, 'Check off', 'Done'),
+  measurable(1, 'Track a number', 'Amount');
+
+  const HabitKind(this.dbValue, this.label, this.inputLabel);
+
+  final int dbValue;
+  final String label;
+  final String inputLabel;
+
+  static HabitKind fromDb(int value) {
+    for (final kind in HabitKind.values) {
+      if (kind.dbValue == value) return kind;
+    }
+    return HabitKind.checkbox;
+  }
+}
+
+/// Long-term goal categories. Stored by index.
+enum GoalCategory {
+  study(0, 'Study', Icons.menu_book_rounded),
+  career(1, 'Career', Icons.work_rounded),
+  health(2, 'Health', Icons.favorite_rounded),
+  finance(3, 'Finance', Icons.savings_rounded),
+  creative(4, 'Creative', Icons.palette_rounded),
+  personal(5, 'Personal', Icons.self_improvement_rounded),
+  other(6, 'Other', Icons.flag_rounded);
+
+  const GoalCategory(this.dbValue, this.label, this.icon);
+
+  final int dbValue;
+  final String label;
+  final IconData icon;
+
+  static GoalCategory fromDb(int value) {
+    for (final category in GoalCategory.values) {
+      if (category.dbValue == value) return category;
+    }
+    return GoalCategory.other;
+  }
+}
+
+/// Where a long-term goal's progress comes from.
+///
+/// Exactly one source is used at a time: tracked goals ignore the manual value
+/// and manual goals ignore tracked activity, so the same work is never counted
+/// twice. Milestones are checkpoints and never add to the numeric progress.
+enum GoalProgressSource {
+  manual(0, 'Manual progress', 'units'),
+  completedTasks(1, 'Completed tasks', 'tasks'),
+  habit(2, 'Habit check-ins', 'check-ins'),
+  focusMinutes(3, 'Focus minutes', 'minutes');
+
+  const GoalProgressSource(this.dbValue, this.label, this.defaultUnit);
+
+  final int dbValue;
+  final String label;
+  final String defaultUnit;
+
+  static GoalProgressSource fromDb(int value) {
+    for (final source in GoalProgressSource.values) {
+      if (source.dbValue == value) return source;
+    }
+    return GoalProgressSource.manual;
+  }
+}
+
+/// What an achievement measures. Stored by index, so append new values only.
+///
+/// Every metric is computed from rows the user actually created; no metric is
+/// estimated or inferred. `thresholdDays` on the achievement row holds the
+/// threshold in this metric's unit.
+enum AchievementMetric {
+  productiveDays(0, 'productive days', 'Days at or above 60% useful time'),
+  studyHours(1, 'study hours', 'Hours logged against Study goals'),
+  readingHours(2, 'reading hours', 'Hours logged against Reading goals'),
+  focusSessions(3, 'focus sessions', 'Completed focus sessions'),
+  habitCheckins(4, 'habit check-ins', 'Completed habit days'),
+  journalEntries(5, 'journal entries', 'Saved journal entries'),
+  journalStreak(6, 'day journal streak', 'Back-to-back journal days');
+
+  const AchievementMetric(this.dbValue, this.unit, this.description);
+
+  final int dbValue;
+  final String unit;
+  final String description;
+
+  /// Human label for the group a badge belongs to.
+  String get group => switch (this) {
+    AchievementMetric.productiveDays => 'Growth',
+    AchievementMetric.studyHours || AchievementMetric.readingHours =>
+      'Learning',
+    AchievementMetric.focusSessions => 'Focus',
+    AchievementMetric.habitCheckins => 'Habits',
+    AchievementMetric.journalEntries || AchievementMetric.journalStreak =>
+      'Reflection',
+  };
+
+  static AchievementMetric fromDb(int value) {
+    for (final metric in AchievementMetric.values) {
+      if (metric.dbValue == value) return metric;
+    }
+    return AchievementMetric.productiveDays;
+  }
+}
+
 /// User selected theme mode. Persisted both in SharedPreferences and in the
 /// settings table so the UI can react without an extra async lookup.
 enum ThemePreference {

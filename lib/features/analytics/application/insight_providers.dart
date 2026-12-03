@@ -5,6 +5,7 @@ import '../../../core/utils/app_date.dart';
 import '../../../data/providers/di_providers.dart';
 import '../../../domain/insights_engine.dart';
 import '../../goals/application/goal_providers.dart';
+import '../../journal/application/weekly_review_providers.dart';
 import '../../mood/application/mood_providers.dart';
 import '../../productivity/application/productivity_providers.dart';
 import '../../tasks/application/task_providers.dart';
@@ -33,6 +34,10 @@ final insightsProvider = FutureProvider<List<Insight>>((ref) async {
   final moods = await ref.watch(moodDaysProvider.future);
   final goals = await ref.watch(goalCompletionProvider.future);
   final tasks = await ref.watch(taskListProvider(const TaskQuery()).future);
+  final review = await ref.watch(weeklyReviewProvider.future);
+  final goalHours = await ref
+      .read(goalRepositoryProvider)
+      .achievedHoursByType();
 
   int completedBetween(int fromOffset, int toOffset) {
     final from = AppDate.addDays(today, fromOffset);
@@ -53,6 +58,14 @@ final insightsProvider = FutureProvider<List<Insight>>((ref) async {
       goalCompletion: goals,
       completedTasksLastWeek: completedBetween(-6, 1),
       completedTasksPreviousWeek: completedBetween(-13, -6),
+      habitCompletionRate: review.habitScheduledSlots == 0
+          ? null
+          : review.habitCompletionRate,
+      habitScheduledSlots: review.habitScheduledSlots,
+      focusMinutesLastWeek: review.focusMinutes,
+      focusMinutesPreviousWeek: review.previousFocusMinutes,
+      journalDaysLastWeek: review.journalDays,
+      goalHours: goalHours,
     ),
     today: today,
   );

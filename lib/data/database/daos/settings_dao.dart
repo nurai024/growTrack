@@ -73,13 +73,36 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     bool? tasks,
     bool? journal,
     bool? mood,
+    bool? habits,
+    bool? blocks,
+    bool? focus,
     String? time,
+    String? taskTime,
+    String? journalTime,
+    String? moodTime,
+    String? habitTime,
   }) => updateSettings(
     UserSettingsCompanion(
       taskReminders: tasks == null ? const Value.absent() : Value(tasks),
       journalReminder: journal == null ? const Value.absent() : Value(journal),
       moodReminder: mood == null ? const Value.absent() : Value(mood),
+      habitReminders: habits == null ? const Value.absent() : Value(habits),
+      blockReminders: blocks == null ? const Value.absent() : Value(blocks),
+      focusNotifications: focus == null ? const Value.absent() : Value(focus),
+      // `time` keeps the legacy single field in sync for older backups.
       reminderTime: time == null ? const Value.absent() : Value(time),
+      taskReminderTime: taskTime == null
+          ? const Value.absent()
+          : Value(taskTime),
+      journalReminderTime: journalTime == null
+          ? const Value.absent()
+          : Value(journalTime),
+      moodReminderTime: moodTime == null
+          ? const Value.absent()
+          : Value(moodTime),
+      habitReminderTime: habitTime == null
+          ? const Value.absent()
+          : Value(habitTime),
     ),
   );
 

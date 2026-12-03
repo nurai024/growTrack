@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_date.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/encouraging_labels.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -63,6 +64,11 @@ class JournalScreen extends ConsumerWidget {
                   onTap: () =>
                       AppNavigation.push(context, Routes.journalEntry(today)),
                 ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: _WeekCard(entries: entries.value ?? const []),
               ),
               const SizedBox(height: AppSpacing.lg),
               Padding(
@@ -196,6 +202,79 @@ class _TodayCard extends StatelessWidget {
   }
 }
 
+/// Weekly reflection and review entry points. The count is computed from the
+/// same journal rows the list below shows.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({required this.entries});
+
+  final List<JournalEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.gtColors;
+    final weekStart = AppDate.startOfWeek(AppDate.today());
+    final weekEnd = AppDate.addDays(weekStart, 7);
+    final days = entries
+        .where(
+          (entry) =>
+              !entry.date.isBefore(weekStart) && entry.date.isBefore(weekEnd),
+        )
+        .length;
+
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.insights_rounded,
+                size: 18,
+                color: colors.accentGradient.first,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'You journaled $days of 7 days this week',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            EncouragingLabels.journalConsistency(days),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      AppNavigation.push(context, Routes.weeklyReflection),
+                  icon: const Icon(Icons.edit_note_rounded, size: 18),
+                  label: const Text('Reflect'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () =>
+                      AppNavigation.push(context, Routes.weeklyReview),
+                  icon: const Icon(Icons.assessment_outlined, size: 18),
+                  label: const Text('Review'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EntryCard extends StatelessWidget {
   const _EntryCard({required this.entry, required this.onTap});
 
@@ -224,6 +303,12 @@ class _EntryCard extends StatelessWidget {
                 Formatters.dayMonthYear(entry.date),
                 style: theme.textTheme.bodySmall,
               ),
+              const Spacer(),
+              PillLabel(
+                label: 'Energy ${entry.energyLevel}/5',
+                icon: Icons.bolt_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
           if (entry.bestMoment.isNotEmpty) ...[
@@ -233,6 +318,28 @@ class _EntryCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleSmall,
+            ),
+          ],
+          if (entry.gratitude.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.favorite_outline_rounded,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    entry.gratitude,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ],
           if (entry.reflection.isNotEmpty) ...[

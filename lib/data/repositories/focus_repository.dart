@@ -205,6 +205,29 @@ class FocusRepository {
   Stream<List<FocusSession>> watchHistory({int limit = 30}) =>
       _dao.watchCompletedFocus(limit: limit);
 
+  /// Focus minutes from completed focus phases in `[from, to)`. Breaks and
+  /// cancelled sessions are excluded so the number matches the session history.
+  Future<int> completedMinutesBetween(DateTime from, DateTime to) async {
+    final sessions = await _dao.completedFocusBetween(
+      AppDate.dateOnly(from),
+      AppDate.dateOnly(to),
+    );
+    final seconds = sessions.fold<int>(
+      0,
+      (total, session) => total + session.elapsedSeconds,
+    );
+    return seconds ~/ 60;
+  }
+
+  /// Completed focus phases in `[from, to)`, used by the weekly review.
+  Future<List<FocusSession>> completedSessionsBetween(
+    DateTime from,
+    DateTime to,
+  ) => _dao.completedFocusBetween(AppDate.dateOnly(from), AppDate.dateOnly(to));
+
+  /// All-time completed focus sessions, used by achievement milestones.
+  Future<int> completedSessionCount() => _dao.completedFocusCount();
+
   Future<FocusStats> statsFor(DateTime day) async {
     final start = AppDate.dateOnly(day);
     final sessions = await _dao.completedFocusBetween(

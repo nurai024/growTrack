@@ -7,9 +7,9 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/app_date.dart';
-import '../../domain/reminder_policy.dart';
 import '../../domain/streak_calculator.dart';
 import '../database/app_database.dart';
+import 'notification_coordinator.dart';
 import 'notification_service.dart';
 
 /// Schedules Workmanager jobs and implements the background isolate.
@@ -61,8 +61,6 @@ class BackgroundService {
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase();
     try {
-      final settings = await db.settingsDao.ensureRow();
-
       // 1. Real database write: unlock achievements reached in the background.
       final records = await db.productivityDao.watchAll().first;
       final productiveDays = records
@@ -81,48 +79,11 @@ class BackgroundService {
         streak.totalProductiveDays,
       );
 
-      // 2. Daily reminder, governed by the user's chosen time and a per-category
-      // once-per-day marker so a 15-minute check cannot spam the user.
-      final now = DateTime.now();
-      final today = AppDate.today();
-      final isoToday = AppDate.isoDay(today);
-      final openTasks = await db.taskDao.openTasksDueWithin(2);
-      final journal = await db.journalDao.findByDay(today);
-      final mood = await db.moodDao.findByDay(today);
-
-      final sentToday = <ReminderCategory>{
-        for (final category in ReminderCategory.values)
-          if (prefs.getString(AppConstants.reminderSentKey(category.name)) ==
-              isoToday)
-            category,
-      };
-
-      final decision = ReminderPolicy.decide(
-        now: now,
-        reminderTime: settings.reminderTime,
-        tasksEnabled: settings.taskReminders,
-        journalEnabled: settings.journalReminder,
-        moodEnabled: settings.moodReminder,
-        openTasksDueSoon: openTasks.length,
-        journalLogged: journal != null,
-        moodLogged: mood != null,
-        sentToday: sentToday,
-      );
-
+      // 2. Reminder delivery is owned by the OS through zonedSchedule, which
+      // keeps working when the app is closed and cannot double-post. This
+      // periodic job only performs deferrable work: real achievement writes and
+      // a refresh of the next delivery window (for example tomorrow's tasks).
       final notifications = NotificationService.instance;
-      if (decision.shouldSend &&
-          await notifications.areNotificationsEnabled()) {
-        await notifications.showReminder(
-          title: decision.title!,
-          body: decision.body!,
-          id: 1001,
-        );
-        await prefs.setString(
-          AppConstants.reminderSentKey(decision.category!.name),
-          isoToday,
-        );
-      }
-
       if (unlocked.isNotEmpty) {
         await notifications.showReminder(
           title: 'Achievement unlocked: ${unlocked.first.title}',
@@ -131,7 +92,11 @@ class BackgroundService {
         );
       }
 
-      await prefs.setString(AppConstants.prefLastNotificationDate, isoToday);
+      await NotificationCoordinator(
+        database: db,
+        service: notifications,
+        preferences: prefs,
+      ).sync();
       return true;
     } finally {
       await db.close();

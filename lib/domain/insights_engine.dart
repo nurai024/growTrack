@@ -27,6 +27,12 @@ class InsightsInput {
     this.goalCompletion = const {},
     this.completedTasksLastWeek = 0,
     this.completedTasksPreviousWeek = 0,
+    this.habitCompletionRate,
+    this.habitScheduledSlots = 0,
+    this.focusMinutesLastWeek = 0,
+    this.focusMinutesPreviousWeek = 0,
+    this.journalDaysLastWeek = 0,
+    this.goalHours = const {},
   });
 
   final Map<DateTime, double> dailyPercentages;
@@ -39,6 +45,19 @@ class InsightsInput {
 
   final int completedTasksLastWeek;
   final int completedTasksPreviousWeek;
+
+  /// 0..1 share of scheduled habit days completed this week. Null when the
+  /// user has no scheduled habits, which must not read as a 0% failure.
+  final double? habitCompletionRate;
+  final int habitScheduledSlots;
+  final int focusMinutesLastWeek;
+  final int focusMinutesPreviousWeek;
+
+  /// Days journaled in the last seven days.
+  final int journalDaysLastWeek;
+
+  /// Total hours logged per daily goal type, used for study/reading balance.
+  final Map<GoalType, double> goalHours;
 }
 
 /// Generates human readable recommendations from real stored statistics.
@@ -77,8 +96,128 @@ abstract final class InsightsEngine {
       input.completedTasksPreviousWeek,
       insights,
     );
+    _habits(input, insights);
+    _focus(input, insights);
+    _journal(input, insights);
+    _learning(input, insights);
 
     return insights;
+  }
+
+  static void _habits(InsightsInput input, List<Insight> out) {
+    final rate = input.habitCompletionRate;
+    if (rate == null || input.habitScheduledSlots == 0) return;
+    if (rate >= 0.8) {
+      out.add(
+        Insight(
+          id: 'habits_strong',
+          title: 'Your habits are holding',
+          message:
+              'You completed ${(rate * 100).round()}% of '
+              '${input.habitScheduledSlots} scheduled habit days this week. '
+              'Rest days are excluded, so this is real consistency.',
+          tone: InsightTone.positive,
+        ),
+      );
+      return;
+    }
+    if (rate <= 0.4) {
+      out.add(
+        Insight(
+          id: 'habits_gentle',
+          title: 'Try a smaller habit version',
+          message:
+              'You completed ${(rate * 100).round()}% of scheduled habit days. '
+              'Shrinking the target for one habit usually restarts the chain.',
+          tone: InsightTone.tip,
+        ),
+      );
+    }
+  }
+
+  static void _focus(InsightsInput input, List<Insight> out) {
+    final last = input.focusMinutesLastWeek;
+    final previous = input.focusMinutesPreviousWeek;
+    if (last == 0 && previous == 0) return;
+
+    if (previous == 0) {
+      out.add(
+        Insight(
+          id: 'focus_baseline',
+          title: 'Focus baseline set',
+          message:
+              'You logged $last focus minutes this week. Next week will show a '
+              'real comparison.',
+          tone: InsightTone.neutral,
+        ),
+      );
+      return;
+    }
+
+    final growth = ((last - previous) / previous) * 100;
+    out.add(
+      Insight(
+        id: 'focus_trend',
+        title: growth >= 0
+            ? 'More deep work than last week'
+            : 'Focus time dropped a little',
+        message: growth >= 0
+            ? 'Focused minutes moved from $previous to $last '
+                  '(${growth.toStringAsFixed(0)}%).'
+            : 'Focused minutes moved from $previous to $last. One 25 minute '
+                  'session is enough to rebuild the habit.',
+        tone: growth >= 0 ? InsightTone.positive : InsightTone.tip,
+      ),
+    );
+  }
+
+  static void _journal(InsightsInput input, List<Insight> out) {
+    final days = input.journalDaysLastWeek;
+    if (days >= 5) {
+      out.add(
+        Insight(
+          id: 'journal_consistency',
+          title: 'Your reflection habit is sticking',
+          message: 'You journaled on $days of the last 7 days. Reflecting this '
+              'regularly makes every other number easier to read.',
+          tone: InsightTone.positive,
+        ),
+      );
+      return;
+    }
+    if (days == 0) {
+      out.add(
+        const Insight(
+          id: 'journal_empty',
+          title: 'A single line is enough',
+          message:
+              'You have not journaled this week. One sentence about today '
+              'keeps the thread going.',
+          tone: InsightTone.tip,
+        ),
+      );
+    }
+  }
+
+  static void _learning(InsightsInput input, List<Insight> out) {
+    final hours = input.goalHours;
+    if (hours.isEmpty) return;
+    final entries = hours.entries.where((entry) => entry.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (entries.isEmpty) return;
+    final top = entries.first;
+    out.add(
+      Insight(
+        id: 'goal_hours',
+        title: '${top.key.label} is your main investment',
+        message:
+            'You have logged ${top.value.toStringAsFixed(1)} hours of '
+            '${top.key.label.toLowerCase()} against your daily goals. '
+            '${entries.length > 1 ? '${entries.last.key.label} sits at '
+                      '${entries.last.value.toStringAsFixed(1)} hours.' : 'Add another goal type to compare.'}',
+        tone: InsightTone.neutral,
+      ),
+    );
   }
 
   static Map<DateTime, double> _window(

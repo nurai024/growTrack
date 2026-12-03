@@ -6,7 +6,10 @@ import '../database/app_database.dart';
 import '../repositories/achievement_repository.dart';
 import '../repositories/focus_repository.dart';
 import '../repositories/goal_repository.dart';
+import '../repositories/habit_repository.dart';
 import '../repositories/journal_repository.dart';
+import '../repositories/long_term_goal_repository.dart';
+import '../repositories/weekly_reflection_repository.dart';
 import '../repositories/mood_repository.dart';
 import '../repositories/productivity_repository.dart';
 import '../repositories/profile_repository.dart';
@@ -14,6 +17,7 @@ import '../repositories/quote_repository.dart';
 import '../repositories/schedule_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/task_repository.dart';
+import '../services/notification_coordinator.dart';
 import '../services/notification_service.dart';
 
 /// Overridden in `main()` with the real instance so startup values such as the
@@ -53,6 +57,16 @@ final scheduleDaoProvider = Provider(
 final focusDaoProvider = Provider(
   (ref) => ref.watch(databaseProvider).focusDao,
 );
+final habitDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).habitDao,
+);
+final longTermGoalDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).longTermGoalDao,
+);
+
+final weeklyReflectionDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).weeklyReflectionDao,
+);
 
 // Repositories ---------------------------------------------------------------
 
@@ -88,6 +102,18 @@ final focusRepositoryProvider = Provider(
   (ref) => FocusRepository(ref.watch(focusDaoProvider)),
 );
 
+final habitRepositoryProvider = Provider(
+  (ref) => HabitRepository(ref.watch(habitDaoProvider)),
+);
+
+final longTermGoalRepositoryProvider = Provider(
+  (ref) => LongTermGoalRepository(ref.watch(longTermGoalDaoProvider)),
+);
+
+final weeklyReflectionRepositoryProvider = Provider(
+  (ref) => WeeklyReflectionRepository(ref.watch(weeklyReflectionDaoProvider)),
+);
+
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(
     ref.watch(settingsDaoProvider),
@@ -116,3 +142,19 @@ final quoteRepositoryProvider = Provider(
 final notificationServiceProvider = Provider<NotificationService>(
   (ref) => NotificationService.instance,
 );
+
+final notificationCoordinatorProvider = Provider<NotificationCoordinator>(
+  (ref) => NotificationCoordinator(
+    database: ref.watch(databaseProvider),
+    service: ref.watch(notificationServiceProvider),
+    preferences: ref.watch(sharedPreferencesProvider),
+  ),
+);
+
+/// Starts the reactive notification sync and keeps it alive for the app's
+/// lifetime. Watched once from the root widget.
+final notificationSyncProvider = Provider<void>((ref) {
+  final coordinator = ref.watch(notificationCoordinatorProvider);
+  final subscription = coordinator.watch();
+  ref.onDispose(subscription.cancel);
+});

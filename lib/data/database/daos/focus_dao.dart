@@ -77,6 +77,20 @@ class FocusDao extends DatabaseAccessor<AppDatabase> with _$FocusDaoMixin {
         .watch();
   }
 
+  /// Number of completed focus phases across the whole history. Used by
+  /// achievement milestones, never by daily statistics.
+  Future<int> completedFocusCount() async {
+    final count = focusSessions.id.count();
+    final query = selectOnly(focusSessions)
+      ..addColumns([count])
+      ..where(
+        focusSessions.status.equalsValue(FocusStatus.completed) &
+            focusSessions.phase.equalsValue(FocusPhase.focus),
+      );
+    final row = await query.getSingle();
+    return row.read(count) ?? 0;
+  }
+
   Future<List<FocusSession>> completedFocusBetween(DateTime from, DateTime to) {
     return (select(focusSessions)
           ..where(

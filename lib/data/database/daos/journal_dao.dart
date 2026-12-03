@@ -37,6 +37,10 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
     required String learned,
     required String thoughts,
     required String reflection,
+    String gratitude = '',
+    String dailyLearning = '',
+    int energyLevel = 3,
+    String guidedReflection = '',
   }) async {
     final date = _day(day);
     final now = DateTime.now();
@@ -49,6 +53,10 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
           learned: Value(learned),
           thoughts: Value(thoughts),
           reflection: Value(reflection),
+          gratitude: Value(gratitude),
+          dailyLearning: Value(dailyLearning),
+          energyLevel: Value(energyLevel),
+          guidedReflection: Value(guidedReflection),
           createdAt: now,
           updatedAt: now,
         ),
@@ -62,10 +70,26 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
         learned: Value(learned),
         thoughts: Value(thoughts),
         reflection: Value(reflection),
+        gratitude: Value(gratitude),
+        dailyLearning: Value(dailyLearning),
+        energyLevel: Value(energyLevel),
+        guidedReflection: Value(guidedReflection),
         updatedAt: Value(now),
       ),
     );
     return existing.id;
+  }
+
+  /// Every entry, oldest first. Used for journal consistency statistics.
+  Future<List<JournalEntry>> getAll() => (select(
+    journalEntries,
+  )..orderBy([(e) => OrderingTerm(expression: e.date)])).get();
+
+  Future<int> count() async {
+    final rows = journalEntries.id.count();
+    final query = selectOnly(journalEntries)..addColumns([rows]);
+    final row = await query.getSingle();
+    return row.read(rows) ?? 0;
   }
 
   Future<int> deleteEntry(int id) =>
