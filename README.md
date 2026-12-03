@@ -48,7 +48,8 @@ through injected repositories and testable domain classes.
 - Today's productivity percentage with an animated gradient ring.
 - Useful hours, tasks completed today, current streak, open tasks.
 - Daily mood and daily goal progress.
-- Productivity level badge (Lazy / Improving / Productive / Beast Mode).
+- Productivity level badge (Gentle Start / Building Momentum / Strong Rhythm /
+  Peak Flow).
 - Daily motivational quote from a real REST API (with offline cache).
 - Quick actions to every tracker, plus an insight preview.
 
@@ -99,10 +100,10 @@ through injected repositories and testable domain classes.
 ### Productivity level system
 | Range | Level |
 |---|---|
-| 0 – <30 % | 😴 Lazy Mode |
-| 30 – <60 % | 📈 Improving |
-| 60 – <80 % | 🚀 Productive |
-| 80 – 100 % | 🔥 Beast Mode |
+| 0 – <30 % | 🌱 Gentle Start |
+| 30 – <60 % | 📈 Building Momentum |
+| 60 – <80 % | 🚀 Strong Rhythm |
+| 80 – 100 % | 🔥 Peak Flow |
 
 Boundaries are half-open so every percentage belongs to exactly one level; this is
 covered by a unit test that walks 0 → 100 in 0.5 steps.
