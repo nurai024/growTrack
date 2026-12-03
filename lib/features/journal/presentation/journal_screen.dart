@@ -299,11 +299,14 @@ class _EntryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                Formatters.dayMonthYear(entry.date),
-                style: theme.textTheme.bodySmall,
+              Expanded(
+                child: Text(
+                  Formatters.dayMonthYear(entry.date),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
-              const Spacer(),
               PillLabel(
                 label: 'Energy ${entry.energyLevel}/5',
                 icon: Icons.bolt_rounded,

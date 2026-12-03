@@ -147,14 +147,17 @@ class _ProductivityHero extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          // Wrap instead of Row so large text sizes and long labels move the
+          // comparison pill onto its own line rather than overflowing.
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(
                 Formatters.percent(data.productivityAverage, decimals: 1),
                 style: theme.textTheme.displaySmall,
               ),
-              const SizedBox(width: AppSpacing.md),
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: growth == null
