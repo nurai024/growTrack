@@ -49,6 +49,8 @@ dependencies:
   intl: ^0.20.3
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
+  path_provider: ^2.1.6
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

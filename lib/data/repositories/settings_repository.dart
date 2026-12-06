@@ -52,6 +52,22 @@ class SettingsRepository {
   Future<void> setUsername(String username) =>
       _dao.setUsername(username.trim());
 
+  /// Mirrors a restored settings row into SharedPreferences so theme, profile
+  /// and onboarding changes from a backup take effect without a restart.
+  Future<void> applyRestoredSettings(UserSetting settings) async {
+    await _prefs.setInt(AppConstants.prefThemeMode, settings.themeMode.dbValue);
+    await _prefs.setBool(
+      AppConstants.prefOnboardingDone,
+      settings.onboardingDone,
+    );
+    final username = settings.username.trim();
+    if (username.isEmpty) {
+      await _prefs.remove(AppConstants.prefSignedInUser);
+    } else {
+      await _prefs.setString(AppConstants.prefSignedInUser, username);
+    }
+  }
+
   Future<void> setSignedInUser(String? username) async {
     if (username == null) {
       await _prefs.remove(AppConstants.prefSignedInUser);

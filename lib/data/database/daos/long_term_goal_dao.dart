@@ -56,18 +56,22 @@ class LongTermGoalDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<GoalSummary>> loadSummaries() async {
     final goals =
-        await (select(longTermGoals)..orderBy([
-              (g) => OrderingTerm(
-                expression: g.createdAt,
-                mode: OrderingMode.desc,
-              ),
-            ]))
+        await (select(longTermGoals)
+              ..where((g) => g.deletedAt.isNull())
+              ..orderBy([
+                (g) => OrderingTerm(
+                  expression: g.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+              ]))
             .get();
     final summaries = <GoalSummary>[];
     for (final goal in goals) {
       final goalMilestones =
           await (select(milestones)
-                ..where((m) => m.goalId.equals(goal.id))
+                ..where(
+                  (m) => m.goalId.equals(goal.id) & m.deletedAt.isNull(),
+                )
                 ..orderBy([
                   (m) => OrderingTerm(expression: m.isCompleted),
                   (m) => OrderingTerm(expression: m.sortOrder),
@@ -94,16 +98,19 @@ class LongTermGoalDao extends DatabaseAccessor<AppDatabase>
     return summaries;
   }
 
-  Stream<LongTermGoal?> watchGoal(int id) => (select(
-    longTermGoals,
-  )..where((g) => g.id.equals(id))).watchSingleOrNull();
+  Stream<LongTermGoal?> watchGoal(int id) => (select(longTermGoals)..where(
+    (g) => g.id.equals(id) & g.deletedAt.isNull(),
+  )).watchSingleOrNull();
 
-  Future<LongTermGoal?> findGoal(int id) =>
-      (select(longTermGoals)..where((g) => g.id.equals(id))).getSingleOrNull();
+  Future<LongTermGoal?> findGoal(int id) => (select(
+    longTermGoals,
+  )..where((g) => g.id.equals(id) & g.deletedAt.isNull())).getSingleOrNull();
 
   Stream<List<Milestone>> watchMilestones(int goalId) {
     return (select(milestones)
-          ..where((m) => m.goalId.equals(goalId))
+          ..where(
+            (m) => m.goalId.equals(goalId) & m.deletedAt.isNull(),
+          )
           ..orderBy([
             (m) => OrderingTerm(expression: m.isCompleted),
             (m) => OrderingTerm(expression: m.sortOrder),
@@ -112,8 +119,9 @@ class LongTermGoalDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
-  Future<List<Milestone>> milestonesOf(int goalId) =>
-      (select(milestones)..where((m) => m.goalId.equals(goalId))).get();
+  Future<List<Milestone>> milestonesOf(int goalId) => (select(
+    milestones,
+  )..where((m) => m.goalId.equals(goalId) & m.deletedAt.isNull())).get();
 
   Future<int> createGoal(LongTermGoalsCompanion entry) =>
       into(longTermGoals).insert(entry);
@@ -126,8 +134,15 @@ class LongTermGoalDao extends DatabaseAccessor<AppDatabase>
     return updated > 0;
   }
 
+  /// Soft deletion. Milestones stay attached and become visible again if the
+  /// goal is restored; a permanent purge cascades them.
   Future<void> deleteGoal(int id) =>
-      (delete(longTermGoals)..where((g) => g.id.equals(id))).go();
+      (update(longTermGoals)..where((g) => g.id.equals(id))).write(
+        LongTermGoalsCompanion(
+          deletedAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 
   Future<void> setCompleted(int id, bool completed) {
     final now = DateTime.now();
@@ -190,7 +205,12 @@ class LongTermGoalDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<void> deleteMilestone(int id) =>
-      (delete(milestones)..where((m) => m.id.equals(id))).go();
+      (update(milestones)..where((m) => m.id.equals(id))).write(
+        MilestonesCompanion(
+          deletedAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 
   Future<void> clearAll() async {
     await delete(milestones).go();

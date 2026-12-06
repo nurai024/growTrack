@@ -11,25 +11,32 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
   JournalDao(super.db);
 
   Stream<List<JournalEntry>> watchAll() =>
-      (select(journalEntries)..orderBy([
-            (e) => OrderingTerm(expression: e.date, mode: OrderingMode.desc),
-          ]))
+      (select(journalEntries)
+            ..where((e) => e.deletedAt.isNull())
+            ..orderBy([
+              (e) => OrderingTerm(expression: e.date, mode: OrderingMode.desc),
+            ]))
           .watch();
 
   Stream<JournalEntry?> watchForDay(DateTime day) => (select(
     journalEntries,
-  )..where((e) => e.date.equals(_day(day)))).watchSingleOrNull();
+  )..where(
+    (e) => e.date.equals(_day(day)) & e.deletedAt.isNull(),
+  )).watchSingleOrNull();
 
   Future<JournalEntry?> findByDay(DateTime day) => (select(
     journalEntries,
-  )..where((e) => e.date.equals(_day(day)))).getSingleOrNull();
+  )..where(
+    (e) => e.date.equals(_day(day)) & e.deletedAt.isNull(),
+  )).getSingleOrNull();
 
-  Future<JournalEntry?> findById(int id) =>
-      (select(journalEntries)..where((e) => e.id.equals(id))).getSingleOrNull();
-
-  Stream<JournalEntry?> watchById(int id) => (select(
+  Future<JournalEntry?> findById(int id) => (select(
     journalEntries,
-  )..where((e) => e.id.equals(id))).watchSingleOrNull();
+  )..where((e) => e.id.equals(id) & e.deletedAt.isNull())).getSingleOrNull();
+
+  Stream<JournalEntry?> watchById(int id) => (select(journalEntries)..where(
+    (e) => e.id.equals(id) & e.deletedAt.isNull(),
+  )).watchSingleOrNull();
 
   Future<int> upsert({
     required DateTime day,
@@ -44,7 +51,11 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
   }) async {
     final date = _day(day);
     final now = DateTime.now();
-    final existing = await findByDay(date);
+    // A deleted row still owns the unique date, so writing that day again
+    // revives it rather than failing on the constraint.
+    final existing = await (select(
+      journalEntries,
+    )..where((e) => e.date.equals(date))).getSingleOrNull();
     if (existing == null) {
       return into(journalEntries).insert(
         JournalEntriesCompanion.insert(
@@ -74,26 +85,37 @@ class JournalDao extends DatabaseAccessor<AppDatabase> with _$JournalDaoMixin {
         dailyLearning: Value(dailyLearning),
         energyLevel: Value(energyLevel),
         guidedReflection: Value(guidedReflection),
+        deletedAt: const Value(null),
         updatedAt: Value(now),
       ),
     );
     return existing.id;
   }
 
-  /// Every entry, oldest first. Used for journal consistency statistics.
-  Future<List<JournalEntry>> getAll() => (select(
-    journalEntries,
-  )..orderBy([(e) => OrderingTerm(expression: e.date)])).get();
+  /// Every live entry, oldest first. Used for journal consistency statistics.
+  Future<List<JournalEntry>> getAll() => (select(journalEntries)
+        ..where((e) => e.deletedAt.isNull())
+        ..orderBy([(e) => OrderingTerm(expression: e.date)]))
+      .get();
 
   Future<int> count() async {
     final rows = journalEntries.id.count();
-    final query = selectOnly(journalEntries)..addColumns([rows]);
+    final query = selectOnly(journalEntries)
+      ..addColumns([rows])
+      ..where(journalEntries.deletedAt.isNull());
     final row = await query.getSingle();
     return row.read(rows) ?? 0;
   }
 
+  /// Soft deletion so the entry can be restored from Recently Deleted for 30
+  /// days before the retention sweep removes it for good.
   Future<int> deleteEntry(int id) =>
-      (delete(journalEntries)..where((e) => e.id.equals(id))).go();
+      (update(journalEntries)..where((e) => e.id.equals(id))).write(
+        JournalEntriesCompanion(
+          deletedAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
 
   Future<void> clearAll() => delete(journalEntries).go();
 

@@ -86,6 +86,12 @@ class DashboardScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      IconButton(
+                        tooltip: 'Search everything',
+                        onPressed: () =>
+                            AppNavigation.push(context, Routes.search),
+                        icon: const Icon(Icons.search_rounded),
+                      ),
                       _AvatarButton(
                         username: session.username,
                         onTap: () =>

@@ -2263,6 +2263,17 @@ class $JournalEntriesTable extends JournalEntries
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2297,6 +2308,7 @@ class $JournalEntriesTable extends JournalEntries
     dailyLearning,
     energyLevel,
     guidedReflection,
+    deletedAt,
     createdAt,
     updatedAt,
   ];
@@ -2380,6 +2392,12 @@ class $JournalEntriesTable extends JournalEntries
         ),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2449,6 +2467,10 @@ class $JournalEntriesTable extends JournalEntries
         DriftSqlType.string,
         data['${effectivePrefix}guided_reflection'],
       )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2477,6 +2499,11 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
   final String dailyLearning;
   final int energyLevel;
   final String guidedReflection;
+
+  /// Soft deletion keeps an entry recoverable from Recently Deleted for 30
+  /// days. The unique date column means a deleted row is revived instead of
+  /// duplicated when the user writes that day again.
+  final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
   const JournalEntry({
@@ -2490,6 +2517,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     required this.dailyLearning,
     required this.energyLevel,
     required this.guidedReflection,
+    this.deletedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2506,6 +2534,9 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     map['daily_learning'] = Variable<String>(dailyLearning);
     map['energy_level'] = Variable<int>(energyLevel);
     map['guided_reflection'] = Variable<String>(guidedReflection);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2523,6 +2554,9 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       dailyLearning: Value(dailyLearning),
       energyLevel: Value(energyLevel),
       guidedReflection: Value(guidedReflection),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2544,6 +2578,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       dailyLearning: serializer.fromJson<String>(json['dailyLearning']),
       energyLevel: serializer.fromJson<int>(json['energyLevel']),
       guidedReflection: serializer.fromJson<String>(json['guidedReflection']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2562,6 +2597,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       'dailyLearning': serializer.toJson<String>(dailyLearning),
       'energyLevel': serializer.toJson<int>(energyLevel),
       'guidedReflection': serializer.toJson<String>(guidedReflection),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2578,6 +2614,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     String? dailyLearning,
     int? energyLevel,
     String? guidedReflection,
+    Value<DateTime?> deletedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => JournalEntry(
@@ -2591,6 +2628,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     dailyLearning: dailyLearning ?? this.dailyLearning,
     energyLevel: energyLevel ?? this.energyLevel,
     guidedReflection: guidedReflection ?? this.guidedReflection,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2616,6 +2654,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       guidedReflection: data.guidedReflection.present
           ? data.guidedReflection.value
           : this.guidedReflection,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2634,6 +2673,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
           ..write('dailyLearning: $dailyLearning, ')
           ..write('energyLevel: $energyLevel, ')
           ..write('guidedReflection: $guidedReflection, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2652,6 +2692,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     dailyLearning,
     energyLevel,
     guidedReflection,
+    deletedAt,
     createdAt,
     updatedAt,
   );
@@ -2669,6 +2710,7 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
           other.dailyLearning == this.dailyLearning &&
           other.energyLevel == this.energyLevel &&
           other.guidedReflection == this.guidedReflection &&
+          other.deletedAt == this.deletedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2684,6 +2726,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
   final Value<String> dailyLearning;
   final Value<int> energyLevel;
   final Value<String> guidedReflection;
+  final Value<DateTime?> deletedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const JournalEntriesCompanion({
@@ -2697,6 +2740,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     this.dailyLearning = const Value.absent(),
     this.energyLevel = const Value.absent(),
     this.guidedReflection = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -2711,6 +2755,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     this.dailyLearning = const Value.absent(),
     this.energyLevel = const Value.absent(),
     this.guidedReflection = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : date = Value(date),
@@ -2727,6 +2772,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     Expression<String>? dailyLearning,
     Expression<int>? energyLevel,
     Expression<String>? guidedReflection,
+    Expression<DateTime>? deletedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -2741,6 +2787,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
       if (dailyLearning != null) 'daily_learning': dailyLearning,
       if (energyLevel != null) 'energy_level': energyLevel,
       if (guidedReflection != null) 'guided_reflection': guidedReflection,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -2757,6 +2804,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     Value<String>? dailyLearning,
     Value<int>? energyLevel,
     Value<String>? guidedReflection,
+    Value<DateTime?>? deletedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -2771,6 +2819,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
       dailyLearning: dailyLearning ?? this.dailyLearning,
       energyLevel: energyLevel ?? this.energyLevel,
       guidedReflection: guidedReflection ?? this.guidedReflection,
+      deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -2809,6 +2858,9 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     if (guidedReflection.present) {
       map['guided_reflection'] = Variable<String>(guidedReflection.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2831,6 +2883,7 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
           ..write('dailyLearning: $dailyLearning, ')
           ..write('energyLevel: $energyLevel, ')
           ..write('guidedReflection: $guidedReflection, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -8608,6 +8661,17 @@ class $LongTermGoalsTable extends LongTermGoals
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -8644,6 +8708,7 @@ class $LongTermGoalsTable extends LongTermGoals
     manualProgress,
     completedAt,
     archivedAt,
+    deletedAt,
     createdAt,
     updatedAt,
   ];
@@ -8733,6 +8798,12 @@ class $LongTermGoalsTable extends LongTermGoals
         archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -8810,6 +8881,10 @@ class $LongTermGoalsTable extends LongTermGoals
         DriftSqlType.dateTime,
         data['${effectivePrefix}archived_at'],
       ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -8847,6 +8922,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
   final double manualProgress;
   final DateTime? completedAt;
   final DateTime? archivedAt;
+  final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
   const LongTermGoal({
@@ -8862,6 +8938,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
     required this.manualProgress,
     this.completedAt,
     this.archivedAt,
+    this.deletedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -8896,6 +8973,9 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<DateTime>(archivedAt);
     }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -8923,6 +9003,9 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -8950,6 +9033,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
       manualProgress: serializer.fromJson<double>(json['manualProgress']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -8974,6 +9058,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
       'manualProgress': serializer.toJson<double>(manualProgress),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -8992,6 +9077,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
     double? manualProgress,
     Value<DateTime?> completedAt = const Value.absent(),
     Value<DateTime?> archivedAt = const Value.absent(),
+    Value<DateTime?> deletedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => LongTermGoal(
@@ -9009,6 +9095,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
     manualProgress: manualProgress ?? this.manualProgress,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -9040,6 +9127,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -9060,6 +9148,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
           ..write('manualProgress: $manualProgress, ')
           ..write('completedAt: $completedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -9080,6 +9169,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
     manualProgress,
     completedAt,
     archivedAt,
+    deletedAt,
     createdAt,
     updatedAt,
   );
@@ -9099,6 +9189,7 @@ class LongTermGoal extends DataClass implements Insertable<LongTermGoal> {
           other.manualProgress == this.manualProgress &&
           other.completedAt == this.completedAt &&
           other.archivedAt == this.archivedAt &&
+          other.deletedAt == this.deletedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -9116,6 +9207,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
   final Value<double> manualProgress;
   final Value<DateTime?> completedAt;
   final Value<DateTime?> archivedAt;
+  final Value<DateTime?> deletedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const LongTermGoalsCompanion({
@@ -9131,6 +9223,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
     this.manualProgress = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -9147,6 +9240,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
     this.manualProgress = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : title = Value(title),
@@ -9166,6 +9260,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
     Expression<double>? manualProgress,
     Expression<DateTime>? completedAt,
     Expression<DateTime>? archivedAt,
+    Expression<DateTime>? deletedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -9182,6 +9277,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
       if (manualProgress != null) 'manual_progress': manualProgress,
       if (completedAt != null) 'completed_at': completedAt,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -9200,6 +9296,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
     Value<double>? manualProgress,
     Value<DateTime?>? completedAt,
     Value<DateTime?>? archivedAt,
+    Value<DateTime?>? deletedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -9216,6 +9313,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
       manualProgress: manualProgress ?? this.manualProgress,
       completedAt: completedAt ?? this.completedAt,
       archivedAt: archivedAt ?? this.archivedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -9266,6 +9364,9 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
     if (archivedAt.present) {
       map['archived_at'] = Variable<DateTime>(archivedAt.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -9290,6 +9391,7 @@ class LongTermGoalsCompanion extends UpdateCompanion<LongTermGoal> {
           ..write('manualProgress: $manualProgress, ')
           ..write('completedAt: $completedAt, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -9390,6 +9492,17 @@ class $MilestonesTable extends Milestones
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -9421,6 +9534,7 @@ class $MilestonesTable extends Milestones
     isCompleted,
     completedAt,
     sortOrder,
+    deletedAt,
     createdAt,
     updatedAt,
   ];
@@ -9485,6 +9599,12 @@ class $MilestonesTable extends Milestones
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -9538,6 +9658,10 @@ class $MilestonesTable extends Milestones
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -9563,6 +9687,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
   final bool isCompleted;
   final DateTime? completedAt;
   final int sortOrder;
+  final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Milestone({
@@ -9573,6 +9698,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
     required this.isCompleted,
     this.completedAt,
     required this.sortOrder,
+    this.deletedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -9590,6 +9716,9 @@ class Milestone extends DataClass implements Insertable<Milestone> {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -9608,6 +9737,9 @@ class Milestone extends DataClass implements Insertable<Milestone> {
           ? const Value.absent()
           : Value(completedAt),
       sortOrder: Value(sortOrder),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -9626,6 +9758,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -9641,6 +9774,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -9654,6 +9788,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
     bool? isCompleted,
     Value<DateTime?> completedAt = const Value.absent(),
     int? sortOrder,
+    Value<DateTime?> deletedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Milestone(
@@ -9664,6 +9799,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
     isCompleted: isCompleted ?? this.isCompleted,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     sortOrder: sortOrder ?? this.sortOrder,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -9680,6 +9816,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
           ? data.completedAt.value
           : this.completedAt,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -9695,6 +9832,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -9710,6 +9848,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
     isCompleted,
     completedAt,
     sortOrder,
+    deletedAt,
     createdAt,
     updatedAt,
   );
@@ -9724,6 +9863,7 @@ class Milestone extends DataClass implements Insertable<Milestone> {
           other.isCompleted == this.isCompleted &&
           other.completedAt == this.completedAt &&
           other.sortOrder == this.sortOrder &&
+          other.deletedAt == this.deletedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -9736,6 +9876,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
   final Value<bool> isCompleted;
   final Value<DateTime?> completedAt;
   final Value<int> sortOrder;
+  final Value<DateTime?> deletedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const MilestonesCompanion({
@@ -9746,6 +9887,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
     this.isCompleted = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -9757,6 +9899,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
     this.isCompleted = const Value.absent(),
     this.completedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : goalId = Value(goalId),
@@ -9771,6 +9914,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
     Expression<bool>? isCompleted,
     Expression<DateTime>? completedAt,
     Expression<int>? sortOrder,
+    Expression<DateTime>? deletedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -9782,6 +9926,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
       if (isCompleted != null) 'is_completed': isCompleted,
       if (completedAt != null) 'completed_at': completedAt,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -9795,6 +9940,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
     Value<bool>? isCompleted,
     Value<DateTime?>? completedAt,
     Value<int>? sortOrder,
+    Value<DateTime?>? deletedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -9806,6 +9952,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
       isCompleted: isCompleted ?? this.isCompleted,
       completedAt: completedAt ?? this.completedAt,
       sortOrder: sortOrder ?? this.sortOrder,
+      deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -9835,6 +9982,9 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -9854,6 +10004,7 @@ class MilestonesCompanion extends UpdateCompanion<Milestone> {
           ..write('isCompleted: $isCompleted, ')
           ..write('completedAt: $completedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -10464,6 +10615,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final WeeklyReflectionDao weeklyReflectionDao = WeeklyReflectionDao(
     this as AppDatabase,
   );
+  late final SearchDao searchDao = SearchDao(this as AppDatabase);
+  late final TrashDao trashDao = TrashDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11897,6 +12050,7 @@ typedef $$JournalEntriesTableCreateCompanionBuilder =
       Value<String> dailyLearning,
       Value<int> energyLevel,
       Value<String> guidedReflection,
+      Value<DateTime?> deletedAt,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -11912,6 +12066,7 @@ typedef $$JournalEntriesTableUpdateCompanionBuilder =
       Value<String> dailyLearning,
       Value<int> energyLevel,
       Value<String> guidedReflection,
+      Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -11972,6 +12127,11 @@ class $$JournalEntriesTableFilterComposer
 
   ColumnFilters<String> get guidedReflection => $composableBuilder(
     column: $table.guidedReflection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12045,6 +12205,11 @@ class $$JournalEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12105,6 +12270,9 @@ class $$JournalEntriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -12155,6 +12323,7 @@ class $$JournalEntriesTableTableManager
                 Value<String> dailyLearning = const Value.absent(),
                 Value<int> energyLevel = const Value.absent(),
                 Value<String> guidedReflection = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => JournalEntriesCompanion(
@@ -12168,6 +12337,7 @@ class $$JournalEntriesTableTableManager
                 dailyLearning: dailyLearning,
                 energyLevel: energyLevel,
                 guidedReflection: guidedReflection,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -12183,6 +12353,7 @@ class $$JournalEntriesTableTableManager
                 Value<String> dailyLearning = const Value.absent(),
                 Value<int> energyLevel = const Value.absent(),
                 Value<String> guidedReflection = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => JournalEntriesCompanion.insert(
@@ -12196,6 +12367,7 @@ class $$JournalEntriesTableTableManager
                 dailyLearning: dailyLearning,
                 energyLevel: energyLevel,
                 guidedReflection: guidedReflection,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -15958,6 +16130,7 @@ typedef $$LongTermGoalsTableCreateCompanionBuilder =
       Value<double> manualProgress,
       Value<DateTime?> completedAt,
       Value<DateTime?> archivedAt,
+      Value<DateTime?> deletedAt,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -15975,6 +16148,7 @@ typedef $$LongTermGoalsTableUpdateCompanionBuilder =
       Value<double> manualProgress,
       Value<DateTime?> completedAt,
       Value<DateTime?> archivedAt,
+      Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -16086,6 +16260,11 @@ class $$LongTermGoalsTableFilterComposer
 
   ColumnFilters<DateTime> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16212,6 +16391,11 @@ class $$LongTermGoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -16300,6 +16484,9 @@ class $$LongTermGoalsTableAnnotationComposer
     column: $table.archivedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -16396,6 +16583,7 @@ class $$LongTermGoalsTableTableManager
                 Value<double> manualProgress = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => LongTermGoalsCompanion(
@@ -16411,6 +16599,7 @@ class $$LongTermGoalsTableTableManager
                 manualProgress: manualProgress,
                 completedAt: completedAt,
                 archivedAt: archivedAt,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -16428,6 +16617,7 @@ class $$LongTermGoalsTableTableManager
                 Value<double> manualProgress = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> archivedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => LongTermGoalsCompanion.insert(
@@ -16443,6 +16633,7 @@ class $$LongTermGoalsTableTableManager
                 manualProgress: manualProgress,
                 completedAt: completedAt,
                 archivedAt: archivedAt,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -16541,6 +16732,7 @@ typedef $$MilestonesTableCreateCompanionBuilder = MilestonesCompanion Function({
   Value<bool> isCompleted,
   Value<DateTime?> completedAt,
   Value<int> sortOrder,
+  Value<DateTime?> deletedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
 });
@@ -16552,6 +16744,7 @@ typedef $$MilestonesTableUpdateCompanionBuilder = MilestonesCompanion Function({
   Value<bool> isCompleted,
   Value<DateTime?> completedAt,
   Value<int> sortOrder,
+  Value<DateTime?> deletedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -16614,6 +16807,11 @@ class $$MilestonesTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16690,6 +16888,11 @@ class $$MilestonesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -16754,6 +16957,9 @@ class $$MilestonesTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -16820,6 +17026,7 @@ class $$MilestonesTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => MilestonesCompanion(
@@ -16830,6 +17037,7 @@ class $$MilestonesTableTableManager
                 isCompleted: isCompleted,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -16842,6 +17050,7 @@ class $$MilestonesTableTableManager
                 Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => MilestonesCompanion.insert(
@@ -16852,6 +17061,7 @@ class $$MilestonesTableTableManager
                 isCompleted: isCompleted,
                 completedAt: completedAt,
                 sortOrder: sortOrder,
+                deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

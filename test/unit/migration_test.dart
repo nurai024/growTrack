@@ -8,10 +8,11 @@ import '../support/legacy_database.dart';
 /// rows, then open [AppDatabase] so the production `onUpgrade` code runs.
 ///
 /// Every shipped schema version has a fixture. v4 was captured verbatim before
-/// the Stage 3 schema (v5), and v5 is preserved as the last pre-Stage-4 schema.
-/// Each upgrade path is therefore exercised against real historical rows.
+/// the Stage 3 schema (v5), v5 is the last pre-Stage-4 schema, and v7 is the
+/// last schema before Stage 5's soft-delete columns. Each upgrade path is
+/// therefore exercised against real historical rows.
 void main() {
-  for (final version in [1, 2, 3, 4, 5]) {
+  for (final version in [1, 2, 3, 4, 5, 7]) {
     group('migration from schema v$version', () {
       late AppDatabase database;
 
@@ -274,6 +275,55 @@ void main() {
               .customSelect('SELECT COUNT(*) AS count FROM achievements')
               .getSingle();
           expect(count.read<int>('count'), 18);
+        });
+      }
+
+      if (version == 7) {
+        test('adds soft-delete columns without changing v7 data', () async {
+          await database.customSelect('SELECT 1').get();
+
+          final columns = await database
+              .customSelect('PRAGMA table_info(journal_entries)')
+              .get();
+          expect(
+            columns.map((row) => row.read<String>('name')),
+            contains('deleted_at'),
+          );
+          final goalColumns = await database
+              .customSelect('PRAGMA table_info(long_term_goals)')
+              .get();
+          expect(
+            goalColumns.map((row) => row.read<String>('name')),
+            contains('deleted_at'),
+          );
+          final milestoneColumns = await database
+              .customSelect('PRAGMA table_info(milestones)')
+              .get();
+          expect(
+            milestoneColumns.map((row) => row.read<String>('name')),
+            contains('deleted_at'),
+          );
+
+          // Existing rows are live data, so every new column starts null.
+          for (final table in [
+            'journal_entries',
+            'long_term_goals',
+            'milestones',
+          ]) {
+            final deleted = await database
+                .customSelect(
+                  'SELECT deleted_at FROM $table WHERE deleted_at IS NOT NULL',
+                )
+                .get();
+            expect(deleted, isEmpty);
+          }
+
+          final achievement = await database
+              .customSelect(
+                "SELECT metric FROM achievements WHERE code = 'journal_7'",
+              )
+              .getSingle();
+          expect(achievement.read<int>('metric'), 5);
         });
       }
 

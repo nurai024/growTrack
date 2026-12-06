@@ -12,8 +12,10 @@ import 'daos/mood_dao.dart';
 import 'daos/weekly_reflection_dao.dart';
 import 'daos/productivity_dao.dart';
 import 'daos/schedule_dao.dart';
+import 'daos/search_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/task_dao.dart';
+import 'daos/trash_dao.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -54,6 +56,8 @@ part 'app_database.g.dart';
     HabitDao,
     LongTermGoalDao,
     WeeklyReflectionDao,
+    SearchDao,
+    TrashDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -64,8 +68,12 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.forTesting(QueryExecutor executor) =>
       AppDatabase(executor);
 
+  /// Current on-disk schema. Backups record this so an older build can refuse
+  /// a file whose rows it cannot interpret.
+  static const int currentSchemaVersion = 8;
+
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -152,6 +160,22 @@ class AppDatabase extends _$AppDatabase {
       if (from < 7) {
         await m.addColumn(achievements, achievements.metric);
       }
+      // Version 8 gives journals, long-term goals and milestones a soft-delete
+      // timestamp so Stage 5 can offer Recently Deleted with a 30-day window.
+      // Existing rows are live data, so the new column starts null.
+      if (from < 8) {
+        // `journal_entries` has existed since v1, so every upgrade needs the
+        // new column.
+        await m.addColumn(journalEntries, journalEntries.deletedAt);
+        // `long_term_goals` and `milestones` are created by the v5 migration
+        // using the current table definition, which already includes the new
+        // column. Only databases that already had them (v5 and later) need the
+        // additive column, otherwise the upgrade fails on a duplicate name.
+        if (from >= 5) {
+          await m.addColumn(longTermGoals, longTermGoals.deletedAt);
+          await m.addColumn(milestones, milestones.deletedAt);
+        }
+      }
       await _createIndexes();
     },
     beforeOpen: (details) async {
@@ -216,6 +240,12 @@ class AppDatabase extends _$AppDatabase {
           'ON long_term_goals(category)',
       'CREATE INDEX IF NOT EXISTS idx_long_term_goals_status '
           'ON long_term_goals(completed_at, archived_at)',
+      'CREATE INDEX IF NOT EXISTS idx_journal_entries_deleted '
+          'ON journal_entries(deleted_at)',
+      'CREATE INDEX IF NOT EXISTS idx_long_term_goals_deleted '
+          'ON long_term_goals(deleted_at)',
+      'CREATE INDEX IF NOT EXISTS idx_milestones_deleted '
+          'ON milestones(deleted_at)',
     ];
     for (final statement in statements) {
       await customStatement(statement);

@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 
 import 'schema_v4.dart';
 import 'schema_v5.dart';
+import 'schema_v7.dart';
 
 /// Creates an in-memory database with the schema and rows of an older app
 /// version, so migration tests exercise the real `onUpgrade` path instead of a
@@ -14,12 +15,13 @@ import 'schema_v5.dart';
 /// * v4 - adds recurrence/subtasks/soft delete, planner blocks, focus sessions
 ///   and focus preferences.
 /// * v5 - adds habits, long-term goals/milestones and per-category reminders.
+/// * v7 - adds Stage 4 reflection columns and achievement metrics.
 ///
-/// v3 is described inline while v4 and v5 are captured verbatim in
-/// `schema_v4.dart` and `schema_v5.dart`, so future schema changes are always
-/// tested against the exact SQL that shipped. Keeping v5 is deliberate: it is
-/// the last schema before the Stage 4 reflection columns and achievement
-/// metrics, so it guards both upgrades.
+/// v3 is described inline while v4, v5 and v7 are captured verbatim in
+/// `schema_v4.dart`, `schema_v5.dart` and `schema_v7.dart`, so future schema
+/// changes are always tested against the exact SQL that shipped. Keeping v5
+/// and v7 is deliberate: v5 guards the Stage 4 upgrade and v7 is the last
+/// schema before Stage 5's soft-delete columns.
 abstract final class LegacyDatabase {
   static const int taskId = 1;
   static const int goalId = 1;
@@ -29,10 +31,17 @@ abstract final class LegacyDatabase {
   static int _epoch(DateTime value) => value.millisecondsSinceEpoch ~/ 1000;
 
   static NativeDatabase create({required int version}) {
-    assert(version >= 1 && version <= 5, 'Only shipped schemas are offered');
+    assert(
+      version == 7 || (version >= 1 && version <= 5),
+      'Only shipped schemas are offered',
+    );
     return NativeDatabase.memory(
       setup: (db) {
-        if (version == 5) {
+        if (version == 7) {
+          for (final statement in schemaV7) {
+            db.execute(statement);
+          }
+        } else if (version == 5) {
           for (final statement in schemaV5) {
             db.execute(statement);
           }

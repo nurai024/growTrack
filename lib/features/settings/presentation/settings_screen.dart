@@ -18,6 +18,7 @@ import '../../authentication/application/session_controller.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../mood/application/mood_providers.dart';
 import '../../productivity/application/productivity_providers.dart';
+import '../application/data_management_providers.dart';
 import '../application/settings_providers.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -299,10 +300,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      SectionHeader('Data', padding: EdgeInsets.zero),
+                      SectionHeader('Data & backup', padding: EdgeInsets.zero),
                       GlassCard(
                         child: Column(
                           children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.folder_copy_outlined),
+                              title: const Text('Data management'),
+                              subtitle: const Text(
+                                'Backup, restore, storage and Recently Deleted',
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => AppNavigation.push(
+                                context,
+                                Routes.dataManagement,
+                              ),
+                            ),
+                            const Divider(),
+                            const _RecentlyDeletedSettingsTile(),
+                            const Divider(),
                             ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: Icon(
@@ -543,6 +560,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(moodDaysProvider);
     ref.invalidate(achievementsProvider);
     ref.invalidate(dashboardProvider);
+  }
+}
+
+class _RecentlyDeletedSettingsTile extends ConsumerWidget {
+  const _RecentlyDeletedSettingsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trash = ref.watch(trashProvider);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.delete_outline_rounded),
+      title: const Text('Recently deleted'),
+      subtitle: Text(
+        trash.maybeWhen(
+          data: (items) => items.isEmpty
+              ? 'Nothing waiting; cleanup runs automatically'
+              : '${items.length} item${items.length == 1 ? '' : 's'} '
+                    'kept for 30 days',
+          orElse: () => 'Checking deleted items',
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => AppNavigation.push(context, Routes.recentlyDeleted),
+    );
   }
 }
 

@@ -13,6 +13,9 @@ abstract final class Routes {
   static const weeklyReflection = '/journal/weekly';
   static const weeklyReview = '/weekly-review';
   static const settings = '/settings';
+  static const search = '/search';
+  static const recentlyDeleted = '/settings/recently-deleted';
+  static const dataManagement = '/settings/data';
 
   static const taskNew = '/tasks/new';
   static String taskDetail(int id) => '/tasks/$id';

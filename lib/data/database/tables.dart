@@ -149,6 +149,11 @@ class JournalEntries extends Table {
   TextColumn get dailyLearning => text().withDefault(const Constant(''))();
   IntColumn get energyLevel => integer().withDefault(const Constant(3))();
   TextColumn get guidedReflection => text().withDefault(const Constant(''))();
+
+  /// Soft deletion keeps an entry recoverable from Recently Deleted for 30
+  /// days. The unique date column means a deleted row is revived instead of
+  /// duplicated when the user writes that day again.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -304,6 +309,7 @@ class LongTermGoals extends Table {
   RealColumn get manualProgress => real().withDefault(const Constant(0))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }
@@ -319,6 +325,7 @@ class Milestones extends Table {
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }

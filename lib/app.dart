@@ -25,6 +25,15 @@ class _GrowTrackAppState extends ConsumerState<GrowTrackApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Enforce the 30-day Recently Deleted window once per launch, so cleanup
+    // happens even if the user never opens the screen.
+    Future<void>.microtask(() async {
+      try {
+        await ref.read(trashRepositoryProvider).cleanupExpired();
+      } catch (_) {
+        // A failed sweep must never prevent the app from starting.
+      }
+    });
   }
 
   @override

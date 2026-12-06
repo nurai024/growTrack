@@ -26,6 +26,9 @@ import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/planner/presentation/planner_screen.dart';
 import '../../features/pomodoro/presentation/pomodoro_screen.dart';
 import '../../features/productivity/presentation/productivity_screen.dart';
+import '../../features/search/presentation/search_screen.dart';
+import '../../features/settings/presentation/data_management_screen.dart';
+import '../../features/settings/presentation/recently_deleted_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/tasks/presentation/task_detail_screen.dart';
@@ -261,6 +264,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.profile,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: Routes.search,
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: Routes.dataManagement,
+        builder: (context, state) => const DataManagementScreen(),
+      ),
+      GoRoute(
+        path: Routes.recentlyDeleted,
+        builder: (context, state) => const RecentlyDeletedScreen(),
       ),
     ],
   );

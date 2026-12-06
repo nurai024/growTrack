@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/quote_api.dart';
+import '../backup/backup_manager.dart';
 import '../database/app_database.dart';
 import '../repositories/achievement_repository.dart';
 import '../repositories/focus_repository.dart';
@@ -15,8 +16,10 @@ import '../repositories/productivity_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/quote_repository.dart';
 import '../repositories/schedule_repository.dart';
+import '../repositories/search_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/task_repository.dart';
+import '../repositories/trash_repository.dart';
 import '../services/notification_coordinator.dart';
 import '../services/notification_service.dart';
 
@@ -66,6 +69,14 @@ final longTermGoalDaoProvider = Provider(
 
 final weeklyReflectionDaoProvider = Provider(
   (ref) => ref.watch(databaseProvider).weeklyReflectionDao,
+);
+
+final searchDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).searchDao,
+);
+
+final trashDaoProvider = Provider(
+  (ref) => ref.watch(databaseProvider).trashDao,
 );
 
 // Repositories ---------------------------------------------------------------
@@ -119,6 +130,21 @@ final settingsRepositoryProvider = Provider(
     ref.watch(settingsDaoProvider),
     ref.watch(databaseProvider),
     ref.watch(sharedPreferencesProvider),
+  ),
+);
+
+final searchRepositoryProvider = Provider(
+  (ref) => SearchRepository(ref.watch(searchDaoProvider)),
+);
+
+final trashRepositoryProvider = Provider(
+  (ref) => TrashRepository(ref.watch(trashDaoProvider)),
+);
+
+final backupManagerProvider = Provider(
+  (ref) => BackupManager(
+    ref.watch(databaseProvider),
+    ref.watch(trashRepositoryProvider),
   ),
 );
 
