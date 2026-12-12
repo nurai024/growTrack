@@ -72,7 +72,13 @@ void main() {
     final hitByCategory = {
       for (final hit in results.hits) hit.category: hit,
     };
-    expect(hitByCategory[SearchCategory.task]!.id, taskId);
+    // Two tasks match, so both must appear; their tie order is not guaranteed.
+    expect(
+      results.hits
+          .where((hit) => hit.category == SearchCategory.task)
+          .map((hit) => hit.id),
+      containsAll([taskId, parent]),
+    );
     expect(hitByCategory[SearchCategory.subtask]!.parentId, parent);
     expect(
       hitByCategory[SearchCategory.subtask]!.context,

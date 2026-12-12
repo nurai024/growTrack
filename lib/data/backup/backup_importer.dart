@@ -109,6 +109,23 @@ class BackupImporter {
       summary.inserted++;
     }
 
+    // Habit history keeps the original habit IDs, which replace preserves.
+    final habitEntries = _parse(
+      document,
+      'habit_entries',
+      HabitEntry.fromJson,
+    );
+    for (final entry in habitEntries) {
+      await _db.into(_db.habitEntries).insert(entry.toCompanion(true));
+      summary.inserted++;
+    }
+
+    final habitSkips = _parse(document, 'habit_skips', HabitSkip.fromJson);
+    for (final skip in habitSkips) {
+      await _db.into(_db.habitSkips).insert(skip.toCompanion(true));
+      summary.inserted++;
+    }
+
     final goals = _parse(
       document,
       'long_term_goals',

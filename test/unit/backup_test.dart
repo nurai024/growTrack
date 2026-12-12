@@ -175,7 +175,14 @@ void main() {
 
   test('replace restores the exact snapshot and writes a safety backup', () async {
     final source = freshDatabase();
-    await seedHabit(source, 'Read');
+    final habitId = await seedHabit(source, 'Read');
+    final habitRepo = HabitRepository(source.habitDao);
+    await habitRepo.setValue(habitId, DateTime(2026, 12, 1), 1);
+    await habitRepo.markRestDay(
+      habitId,
+      DateTime(2026, 12, 2),
+      reason: 'Recovery',
+    );
     await seedTask(source, 'Only source task');
     await JournalRepository(source.journalDao).saveEntry(
       JournalDraft(date: DateTime(2026, 12, 1), bestMoment: 'Source journal'),
@@ -203,6 +210,13 @@ void main() {
     expect(tasks.map((task) => task.title), ['Only source task']);
     final habits = await target.select(target.habits).get();
     expect(habits.map((habit) => habit.title), ['Read']);
+    // Habit history must survive a replace, not just the habit itself.
+    final entries = await target.select(target.habitEntries).get();
+    expect(entries.single.value, 1);
+    expect(entries.single.date, DateTime(2026, 12, 1));
+    final skips = await target.select(target.habitSkips).get();
+    expect(skips.single.reason, 'Recovery');
+    expect(skips.single.date, DateTime(2026, 12, 2));
     expect(
       (await target.select(target.journalEntries).get()).single.bestMoment,
       'Source journal',
