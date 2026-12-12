@@ -192,6 +192,18 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl,
+          vertical: AppSpacing.xxl,
+        ),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         ),
@@ -210,7 +222,10 @@ abstract final class AppTheme {
         backgroundColor: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primary.withValues(alpha: 0.18),
-        height: 68,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        ),
+        height: 70,
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -249,7 +264,11 @@ abstract final class AppTheme {
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {TargetPlatform.android: ZoomPageTransitionsBuilder()},
+        builders: {
+          TargetPlatform.android: _GrowPageTransitionsBuilder(),
+          TargetPlatform.iOS: _GrowPageTransitionsBuilder(),
+          TargetPlatform.macOS: _GrowPageTransitionsBuilder(),
+        },
       ),
     );
   }
@@ -282,13 +301,49 @@ abstract final class AppTheme {
         letterSpacing: -0.3,
       ),
       titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       bodyLarge: base.bodyLarge?.copyWith(height: 1.45),
       bodyMedium: base.bodyMedium?.copyWith(height: 1.45),
       labelLarge: base.labelLarge?.copyWith(
         fontWeight: FontWeight.w600,
         letterSpacing: 0.2,
       ),
+      labelSmall: base.labelSmall?.copyWith(letterSpacing: 0.15),
       bodySmall: base.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+    );
+  }
+}
+
+/// Calm page transition: a short fade with a tiny upward slide.
+///
+/// It replaces the heavier zoom transition so moving between the five main
+/// destinations feels light on low-end devices.
+class _GrowPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _GrowPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (route.settings.name == Navigator.defaultRouteName) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.025),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
     );
   }
 }

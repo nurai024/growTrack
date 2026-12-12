@@ -21,8 +21,8 @@ void main() {
     expect(find.text("Today's productivity"), findsOneWidget);
 
     // Tabs still switch through the rail.
-    await tapAndSettle(tester, find.byIcon(Icons.checklist_outlined));
-    expect(find.text('New task'), findsOneWidget);
+    await tapAndSettle(tester, find.byIcon(Icons.view_timeline_outlined));
+    expect(find.text('A realistic plan beats a long list'), findsOneWidget);
 
     await unmountApp(tester);
   });

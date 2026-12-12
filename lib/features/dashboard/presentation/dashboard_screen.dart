@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
+import '../../../shared/widgets/reveal.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../analytics/application/insight_providers.dart';
 import '../../authentication/application/session_controller.dart';
@@ -100,11 +101,22 @@ class DashboardScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  ProductivityHero(snapshot: data),
+                  Reveal(child: ProductivityHero(snapshot: data)),
                   const SizedBox(height: AppSpacing.md),
-                  StatsRow(snapshot: data),
+                  Reveal(
+                    delay: const Duration(milliseconds: 60),
+                    child: StatsRow(snapshot: data),
+                  ),
                   const SizedBox(height: AppSpacing.md),
-                  MoodAndGoalsRow(mood: data.mood, goals: data.goals),
+                  Reveal(
+                    delay: const Duration(milliseconds: 120),
+                    child: const TodayPriorities(),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Reveal(
+                    delay: const Duration(milliseconds: 180),
+                    child: MoodAndGoalsRow(mood: data.mood, goals: data.goals),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
                   SectionHeader(
                     'Quick actions',
@@ -112,14 +124,15 @@ class DashboardScreen extends ConsumerWidget {
                     onAction: () =>
                         AppNavigation.push(context, Routes.calendar),
                   ),
-                  QuickActions(),
+                  const QuickActions(),
                   const SizedBox(height: AppSpacing.lg),
-                  const QuoteCard(),
+                  const Reveal(child: QuoteCard()),
                   const SizedBox(height: AppSpacing.lg),
                   SectionHeader(
                     'Insights',
                     actionLabel: 'All analytics',
-                    onAction: () => AppNavigation.go(context, Routes.analytics),
+                    onAction: () =>
+                        AppNavigation.push(context, Routes.analytics),
                   ),
                   const _InsightPreview(),
                 ],

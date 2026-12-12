@@ -8,6 +8,10 @@ import '../../tasks/presentation/quick_capture_sheet.dart';
 
 /// Bottom navigation shell. IndexedStack keeps each tab's scroll position and
 /// notifier state alive while switching tabs.
+///
+/// Stage 6 organises the app into five destinations: Today, Planner, Focus,
+/// Growth and Profile. Secondary screens (tasks, analytics, journal, search
+/// and settings detail) stay on top-level routes so old links keep working.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -18,18 +22,28 @@ class AppShell extends StatelessWidget {
   /// viewport and leave lists barely scrollable.
   static const double railBreakpoint = 720;
 
+  static const List<(IconData, IconData, String)> _destinations = [
+    (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
+    (Icons.view_timeline_outlined, Icons.view_timeline_rounded, 'Planner'),
+    (
+      Icons.center_focus_weak_rounded,
+      Icons.center_focus_strong_rounded,
+      'Focus',
+    ),
+    (Icons.auto_graph_outlined, Icons.auto_graph_rounded, 'Growth'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    // Tabs with their own primary action keep a single, uncluttered FAB.
-    final hasOwnAction =
-        navigationShell.currentIndex == 1 || navigationShell.currentIndex == 3;
-    final fab = hasOwnAction
-        ? null
-        : FloatingActionButton.small(
+    // Only Today has no primary action of its own, so it gets quick capture.
+    final fab = navigationShell.currentIndex == 0
+        ? FloatingActionButton.small(
             tooltip: 'Quick capture a task',
             onPressed: () => showQuickCaptureSheet(context),
             child: const Icon(Icons.bolt_rounded),
-          );
+          )
+        : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -44,38 +58,18 @@ class AppShell extends StatelessWidget {
                   NavigationRail(
                     selectedIndex: navigationShell.currentIndex,
                     labelType: NavigationRailLabelType.selected,
-                    minWidth: 76,
-                    destinations: const [
-                      NavigationRailDestination(
-                        icon: Icon(Icons.dashboard_outlined),
-                        selectedIcon: Icon(Icons.dashboard_rounded),
-                        label: Text('Home'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.checklist_outlined),
-                        selectedIcon: Icon(Icons.checklist_rounded),
-                        label: Text('Tasks'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.insights_outlined),
-                        selectedIcon: Icon(Icons.insights_rounded),
-                        label: Text('Analytics'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.menu_book_outlined),
-                        selectedIcon: Icon(Icons.menu_book_rounded),
-                        label: Text('Journal'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Icon(Icons.settings_outlined),
-                        selectedIcon: Icon(Icons.settings_rounded),
-                        label: Text('Settings'),
-                      ),
+                    minWidth: 78,
+                    groupAlignment: -0.55,
+                    destinations: [
+                      for (final (icon, selected, label) in _destinations)
+                        NavigationRailDestination(
+                          icon: Icon(icon),
+                          selectedIcon: Icon(selected),
+                          label: Text(label),
+                        ),
                     ],
-                    onDestinationSelected: (index) => navigationShell.goBranch(
-                      index,
-                      initialLocation: index == navigationShell.currentIndex,
-                    ),
+                    onDestinationSelected: (index) =>
+                        _selectBranch(context, index),
                   ),
                   const VerticalDivider(width: 1),
                   Expanded(child: navigationShell),
@@ -101,41 +95,16 @@ class AppShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 child: NavigationBar(
                   selectedIndex: navigationShell.currentIndex,
-                  onDestinationSelected: (index) => navigationShell.goBranch(
-                    index,
-                    initialLocation: index == navigationShell.currentIndex,
-                  ),
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard_rounded),
-                      label: 'Home',
-                      tooltip: 'Dashboard',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.checklist_outlined),
-                      selectedIcon: Icon(Icons.checklist_rounded),
-                      label: 'Tasks',
-                      tooltip: 'Tasks',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.insights_outlined),
-                      selectedIcon: Icon(Icons.insights_rounded),
-                      label: 'Analytics',
-                      tooltip: 'Analytics',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.menu_book_outlined),
-                      selectedIcon: Icon(Icons.menu_book_rounded),
-                      label: 'Journal',
-                      tooltip: 'Journal',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.settings_outlined),
-                      selectedIcon: Icon(Icons.settings_rounded),
-                      label: 'Settings',
-                      tooltip: 'Settings',
-                    ),
+                  onDestinationSelected: (index) =>
+                      _selectBranch(context, index),
+                  destinations: [
+                    for (final (icon, selected, label) in _destinations)
+                      NavigationDestination(
+                        icon: Icon(icon),
+                        selectedIcon: Icon(selected),
+                        label: label,
+                        tooltip: label,
+                      ),
                   ],
                 ),
               ),
@@ -144,6 +113,11 @@ class AppShell extends StatelessWidget {
         );
       },
     );
+  }
+
+  void _selectBranch(BuildContext context, int index) {
+    final reselecting = index == navigationShell.currentIndex;
+    navigationShell.goBranch(index, initialLocation: reselecting);
   }
 }
 

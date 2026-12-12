@@ -14,6 +14,7 @@ import '../../features/goals/presentation/goals_screen.dart';
 import '../../features/goals/presentation/long_term_goal_detail_screen.dart';
 import '../../features/goals/presentation/long_term_goal_form_screen.dart';
 import '../../features/goals/presentation/long_term_goals_screen.dart';
+import '../../features/growth/presentation/growth_timeline_screen.dart';
 import '../../features/habits/presentation/habit_detail_screen.dart';
 import '../../features/habits/presentation/habit_form_screen.dart';
 import '../../features/habits/presentation/habits_screen.dart';
@@ -109,65 +110,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.tasks,
-                builder: (context, state) => const TaskListScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'new',
-                    builder: (context, state) => const TaskFormScreen(),
-                  ),
-                  GoRoute(
-                    path: ':id',
-                    builder: (context, state) => TaskDetailScreen(
-                      taskId: int.tryParse(state.pathParameters['id'] ?? ''),
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'edit',
-                        builder: (context, state) => TaskFormScreen(
-                          taskId: int.tryParse(
-                            state.pathParameters['id'] ?? '',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                path: Routes.planner,
+                builder: (context, state) => const PlannerScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.analytics,
-                builder: (context, state) => const AnalyticsScreen(),
+                path: Routes.pomodoro,
+                builder: (context, state) => const PomodoroScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.journal,
-                builder: (context, state) => const JournalScreen(),
-                routes: [
-                  // Literal routes must come before `:date`, otherwise
-                  // `/journal/weekly` would be parsed as a day argument.
-                  GoRoute(
-                    path: 'weekly',
-                    builder: (context, state) =>
-                        const WeeklyReflectionScreen(),
-                  ),
-                  GoRoute(
-                    path: ':date',
-                    builder: (context, state) => JournalEditorScreen(
-                      date:
-                          AppDate.tryParseIsoDay(
-                            state.pathParameters['date'] ?? '',
-                          ) ??
-                          AppDate.today(),
-                    ),
-                  ),
-                ],
+                path: Routes.growth,
+                builder: (context, state) => const GrowthTimelineScreen(),
               ),
             ],
           ),
@@ -178,6 +138,54 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SettingsScreen(),
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.tasks,
+        builder: (context, state) => const TaskListScreen(),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) => const TaskFormScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => TaskDetailScreen(
+              taskId: int.tryParse(state.pathParameters['id'] ?? ''),
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => TaskFormScreen(
+                  taskId: int.tryParse(state.pathParameters['id'] ?? ''),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.analytics,
+        builder: (context, state) => const AnalyticsScreen(),
+      ),
+      GoRoute(
+        path: Routes.journal,
+        builder: (context, state) => const JournalScreen(),
+        routes: [
+          // Literal routes must come before `:date`, otherwise
+          // `/journal/weekly` would be parsed as a day argument.
+          GoRoute(
+            path: 'weekly',
+            builder: (context, state) => const WeeklyReflectionScreen(),
+          ),
+          GoRoute(
+            path: ':date',
+            builder: (context, state) => JournalEditorScreen(
+              date:
+                  AppDate.tryParseIsoDay(state.pathParameters['date'] ?? '') ??
+                  AppDate.today(),
+            ),
           ),
         ],
       ),
@@ -252,14 +260,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.achievements,
         builder: (context, state) => const AchievementsScreen(),
-      ),
-      GoRoute(
-        path: Routes.pomodoro,
-        builder: (context, state) => const PomodoroScreen(),
-      ),
-      GoRoute(
-        path: Routes.planner,
-        builder: (context, state) => const PlannerScreen(),
       ),
       GoRoute(
         path: Routes.profile,

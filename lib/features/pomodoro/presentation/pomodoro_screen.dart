@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/enums.dart';
 import '../../../core/theme/app_colors.dart';
@@ -66,7 +65,6 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen>
       subtitle: state.hasSession
           ? 'One block at a time'
           : 'Deep work without the noise',
-      onBack: () => context.pop(),
       actions: [
         IconButton(
           tooltip: 'Session lengths',

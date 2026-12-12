@@ -14,13 +14,8 @@ void main() {
     await tester.pumpWidget(harness.app);
     await pumpUntilSettled(tester);
 
-    await tapAndSettle(
-      tester,
-      find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Journal'),
-      ),
-    );
+    // The journal is a quick action on Today after Stage 6 navigation.
+    await tapAndSettle(tester, find.text('Journal').first);
 
     await tapAndSettle(tester, find.text('Write today'));
     expect(tester.takeException(), isNull, reason: 'journal editor layout');
@@ -43,10 +38,7 @@ void main() {
     // Back on the journal list with the saved entry and weekly summary. The
     // text appears in both today's card and the entry list.
     expect(find.text('Shipped the Stage 4 journal'), findsWidgets);
-    expect(
-      find.text('You journaled 1 of 7 days this week'),
-      findsOneWidget,
-    );
+    expect(find.text('You journaled 1 of 7 days this week'), findsOneWidget);
 
     // The weekly review opens from the journal card and uses real data.
     await tapAndSettle(tester, find.text('Review'));

@@ -7,6 +7,7 @@ abstract final class Routes {
   static const signup = '/auth/signup';
 
   static const dashboard = '/dashboard';
+  static const growth = '/growth';
   static const tasks = '/tasks';
   static const analytics = '/analytics';
   static const journal = '/journal';

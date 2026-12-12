@@ -17,26 +17,28 @@ void main() {
     await tester.pumpWidget(harness.app);
     await pumpUntilSettled(tester);
 
-    // Dashboard is the initial route.
+    // Today is the initial route.
     expect(find.text("Today's productivity"), findsOneWidget);
+    for (final label in ['Today', 'Planner', 'Focus', 'Growth', 'Profile']) {
+      expect(navItem(label), findsOneWidget);
+    }
 
-    await tapAndSettle(tester, navItem('Tasks'));
-    expect(find.textContaining('tasks still open'), findsOneWidget);
-    expect(find.text('New task'), findsOneWidget);
+    await tapAndSettle(tester, navItem('Planner'));
+    expect(find.text('A realistic plan beats a long list'), findsOneWidget);
 
-    await tapAndSettle(tester, navItem('Analytics'));
-    // No data yet in this fresh database: the empty state must be shown.
-    expect(find.textContaining('No data for'), findsOneWidget);
+    await tapAndSettle(tester, navItem('Focus'));
+    expect(find.text('Ready for deep work?'), findsOneWidget);
 
-    await tapAndSettle(tester, navItem('Journal'));
-    expect(find.text('Memorable Moment of the Day'), findsOneWidget);
+    await tapAndSettle(tester, navItem('Growth'));
+    // No records yet: the timeline shows its real empty state.
+    expect(find.text('Your timeline starts today'), findsOneWidget);
 
-    await tapAndSettle(tester, navItem('Settings'));
+    await tapAndSettle(tester, navItem('Profile'));
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Theme'), findsOneWidget);
 
-    // Returning to the dashboard keeps the shell state alive.
-    await tapAndSettle(tester, navItem('Home'));
+    // Returning to Today keeps the shell state alive.
+    await tapAndSettle(tester, navItem('Today'));
     expect(find.text("Today's productivity"), findsOneWidget);
 
     await unmountApp(tester);

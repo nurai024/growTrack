@@ -64,12 +64,20 @@ class EmptyView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              height: 76,
-              width: 76,
+              height: 80,
+              width: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.primaryContainer.withValues(
-                  alpha: 0.35,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.colorScheme.primaryContainer.withValues(alpha: 0.55),
+                    theme.colorScheme.tertiary.withValues(alpha: 0.12),
+                  ],
+                ),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.18),
                 ),
               ),
               child: Icon(icon, size: 34, color: theme.colorScheme.primary),
@@ -126,10 +134,18 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 44,
-              color: theme.colorScheme.error,
+            Container(
+              height: 76,
+              width: 76,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.colorScheme.errorContainer.withValues(alpha: 0.35),
+              ),
+              child: Icon(
+                Icons.cloud_off_rounded,
+                size: 36,
+                color: theme.colorScheme.error,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(title, style: theme.textTheme.titleMedium),
@@ -178,7 +194,7 @@ class AsyncStateView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return value.when(
+    final child = value.when(
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: true,
       loading: () => LoadingView(label: loadingLabel),
@@ -191,6 +207,13 @@ class AsyncStateView<T> extends StatelessWidget {
         }
         return builder(data);
       },
+    );
+    // A short cross-fade keeps loading -> content calm without hiding errors.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: child,
     );
   }
 }

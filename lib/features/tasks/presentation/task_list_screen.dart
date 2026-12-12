@@ -80,7 +80,7 @@ class TaskListScreen extends ConsumerWidget {
                     IconButton(
                       tooltip: 'Open planner',
                       onPressed: () =>
-                          AppNavigation.push(context, Routes.planner),
+                          AppNavigation.go(context, Routes.planner),
                       icon: const Icon(Icons.view_timeline_rounded),
                     ),
                     IconButton(

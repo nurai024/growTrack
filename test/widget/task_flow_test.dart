@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_app.dart';
 
-Finder navItem(String label) =>
-    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
-
 void main() {
   testWidgets('creates a task, completes it and opens the detail route', (
     tester,
@@ -17,7 +14,8 @@ void main() {
     await tester.pumpWidget(harness.app);
     await pumpUntilSettled(tester);
 
-    await tapAndSettle(tester, navItem('Tasks'));
+    // Tasks is a secondary screen now; open it from the Today priorities.
+    await tapAndSettle(tester, find.text('All tasks'));
     expect(find.text('No tasks yet'), findsOneWidget);
 
     // Open the creation form.

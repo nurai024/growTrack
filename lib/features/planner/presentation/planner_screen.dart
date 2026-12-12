@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/navigation/app_navigation.dart';
 
@@ -39,7 +38,6 @@ class PlannerScreen extends ConsumerWidget {
     return AppPage(
       title: 'Planner',
       subtitle: 'A realistic plan beats a long list',
-      onBack: () => context.pop(),
       actions: [
         IconButton(
           tooltip: 'Jump to today',
