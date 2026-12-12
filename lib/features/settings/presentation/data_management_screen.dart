@@ -68,16 +68,46 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen> {
                     spacing: AppSpacing.xl,
                     runSpacing: AppSpacing.md,
                     children: [
-                      _Count(label: 'Tasks', value: data.tasks),
-                      _Count(label: 'Subtasks', value: data.subtasks),
                       _Count(
-                        label: 'Journal entries',
+                        label: _plural(data.tasks, 'Task', 'Tasks'),
+                        value: data.tasks,
+                      ),
+                      _Count(
+                        label: _plural(data.subtasks, 'Subtask', 'Subtasks'),
+                        value: data.subtasks,
+                      ),
+                      _Count(
+                        label: _plural(
+                          data.journalEntries,
+                          'Journal entry',
+                          'Journal entries',
+                        ),
                         value: data.journalEntries,
                       ),
-                      _Count(label: 'Habits', value: data.habits),
-                      _Count(label: 'Goals', value: data.longTermGoals),
-                      _Count(label: 'Milestones', value: data.milestones),
-                      _Count(label: 'Focus sessions', value: data.focusSessions),
+                      _Count(
+                        label: _plural(data.habits, 'Habit', 'Habits'),
+                        value: data.habits,
+                      ),
+                      _Count(
+                        label: _plural(data.longTermGoals, 'Goal', 'Goals'),
+                        value: data.longTermGoals,
+                      ),
+                      _Count(
+                        label: _plural(
+                          data.milestones,
+                          'Milestone',
+                          'Milestones',
+                        ),
+                        value: data.milestones,
+                      ),
+                      _Count(
+                        label: _plural(
+                          data.focusSessions,
+                          'Focus session',
+                          'Focus sessions',
+                        ),
+                        value: data.focusSessions,
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -144,9 +174,8 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen> {
                 child: Center(child: CircularProgressIndicator()),
               ),
             ),
-            error: (error, _) => GlassCard(
-              child: Text('Could not list backups: $error'),
-            ),
+            error: (error, _) =>
+                GlassCard(child: Text('Could not list backups: $error')),
             data: (files) => files.isEmpty
                 ? const GlassCard(
                     child: Text(
@@ -162,7 +191,8 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen> {
                           _BackupTile(
                             file: files[index],
                             busy: _busy,
-                            onRestore: () => _restoreFromPath(files[index].path),
+                            onRestore: () =>
+                                _restoreFromPath(files[index].path),
                             onSaveCopy: () => _saveCopy(files[index]),
                           ),
                           if (index < files.length - 1)
@@ -192,8 +222,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen> {
                 ),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () =>
-                  AppNavigation.push(context, Routes.recentlyDeleted),
+              onTap: () => AppNavigation.push(context, Routes.recentlyDeleted),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -510,3 +539,7 @@ class _BackupTile extends StatelessWidget {
     );
   }
 }
+
+/// Uses the singular label for exactly one record, matching the rest of the UI.
+String _plural(int count, String singular, String plural) =>
+    count == 1 ? singular : plural;

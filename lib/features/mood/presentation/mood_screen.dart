@@ -336,7 +336,10 @@ class _MoodStatsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('${stats.total} entries', style: theme.textTheme.bodySmall),
+              Text(
+                stats.total == 1 ? '1 entry' : '${stats.total} entries',
+                style: theme.textTheme.bodySmall,
+              ),
               const Spacer(),
               if (stats.dominant != null)
                 PillLabel(

@@ -15,6 +15,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 import '../application/long_term_goal_providers.dart';
 
 class LongTermGoalDetailScreen extends ConsumerWidget {
@@ -326,38 +327,19 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _setProgress(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController(
-      text: _format(goal.manualProgress),
-    );
-    final value = await showDialog<double>(
+    final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Set progress'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: 'Progress',
-            suffixText: goal.unit.isEmpty ? null : goal.unit,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              double.tryParse(controller.text.replaceAll(',', '.')),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Set progress',
+        confirmLabel: 'Save',
+        initialValue: _format(goal.manualProgress),
+        labelText: 'Progress',
+        suffixText: goal.unit.isEmpty ? null : goal.unit,
+        numeric: true,
       ),
     );
-    controller.dispose();
+    if (text == null) return;
+    final value = double.tryParse(text.replaceAll(',', '.'));
     if (value == null) return;
     await ref
         .read(goalActionProvider.notifier)
@@ -365,34 +347,15 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _addMilestone(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('New milestone'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 160,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Finish the first draft',
-            counterText: '',
-          ),
-          onSubmitted: (value) => Navigator.pop(context, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Add'),
-          ),
-        ],
+      builder: (context) => const AppTextInputDialog(
+        title: 'New milestone',
+        confirmLabel: 'Add',
+        hintText: 'e.g. Finish the first draft',
+        maxLength: 160,
       ),
     );
-    controller.dispose();
     if (title == null || title.trim().isEmpty) return;
     await ref
         .read(goalActionProvider.notifier)
@@ -404,30 +367,15 @@ class _Body extends ConsumerWidget {
     WidgetRef ref,
     Milestone milestone,
   ) async {
-    final controller = TextEditingController(text: milestone.title);
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Rename milestone'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 160,
-          decoration: const InputDecoration(counterText: ''),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Rename milestone',
+        confirmLabel: 'Save',
+        initialValue: milestone.title,
+        maxLength: 160,
       ),
     );
-    controller.dispose();
     if (title == null || title.trim().isEmpty) return;
     await ref
         .read(goalActionProvider.notifier)

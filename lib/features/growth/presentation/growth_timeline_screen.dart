@@ -156,9 +156,12 @@ class _TimelineSummary extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '${timeline.completedTasks} tasks done · '
-            '${timeline.reflections} reflections · '
-            '${timeline.habitDays} habit days',
+            '${timeline.completedTasks} '
+            '${timeline.completedTasks == 1 ? 'task' : 'tasks'} done · '
+            '${timeline.reflections} '
+            '${timeline.reflections == 1 ? 'reflection' : 'reflections'} · '
+            '${timeline.habitDays} '
+            '${timeline.habitDays == 1 ? 'habit day' : 'habit days'}',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: AppSpacing.lg),

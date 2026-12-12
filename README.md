@@ -6,22 +6,23 @@ GrowTrack helps you measure how you actually spend your time, keep daily tasks a
 goals under control, reflect on each day, and watch your growth build up into
 streaks, levels and monthly analytics — all stored locally on the device.
 
-<p align="left">
-  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Dart" src="https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white">
-  <img alt="Material 3" src="https://img.shields.io/badge/Material-3-6750A4">
-  <img alt="Riverpod" src="https://img.shields.io/badge/Riverpod-3-42A5F5">
-  <img alt="Drift" src="https://img.shields.io/badge/Drift-SQLite-FFB020">
-</p>
+| Dark theme | Light theme |
+|---|---|
+| ![Dashboard dark](docs/screenshots/dark-dashboard.png) | ![Dashboard light](docs/screenshots/light-dashboard.png) |
+
+More real screenshots (captured on an emulator during final QA) are in
+[`docs/screenshots/`](docs/screenshots/README.md): tasks, task detail, planner,
+focus timer, growth, analytics, achievements, journal, weekly review, profile,
+productivity, mood, habits, daily goals, long-term goals, search, data
+management, backup and landscape layout.
 
 ---
 
 ## 1. Overview
 
-This repository is the final project for the Android Development course. It is a
-real, runnable Android application (not a web app), written in Dart 3 / Flutter
-with Material 3, and it implements every mandatory requirement from the course
-specification. The code follows a feature-based clean architecture:
+GrowTrack is a real, runnable Android application (not a web app), written in
+Dart 3 / Flutter with Material 3. The code follows a feature-based clean
+architecture:
 
 ```
 UI (screens)  →  Riverpod Notifier / Provider  →  Repository  →  Drift (SQLite) / Dio + Retrofit (REST)
@@ -30,132 +31,60 @@ UI (screens)  →  Riverpod Notifier / Provider  →  Repository  →  Drift (SQ
 No screen contains SQL, HTTP calls or business calculations. Everything flows
 through injected repositories and testable domain classes.
 
----
+### Main features
 
-## 2. Features
-
-### Onboarding
-- Three animated introduction pages explaining tracking, streaks and reflection.
-- Skip or finish; the choice is persisted in SharedPreferences.
-
-### Local profile (sign up / login / logout / profile)
-- Create a username, "log in" to an existing local profile, edit it and log out.
-- **Honest scope:** GrowTrack has no backend. This is a *local profile*, not
-  authentication. No password is collected or stored, and the UI and this README
-  say so explicitly. There is no fake "secure login".
-
-### Dashboard
-- Today's productivity percentage with an animated gradient ring.
-- Useful hours, tasks completed today, current streak, open tasks.
-- Daily mood and daily goal progress.
-- Productivity level badge (Gentle Start / Building Momentum / Strong Rhythm /
-  Peak Flow).
-- Daily motivational quote from a real REST API (with offline cache).
-- Quick actions to every tracker, plus an insight preview.
-
-### Tasks
-- Create, edit, delete, complete and re-open tasks.
-- Priority (Low/Medium/High), category (Study/Work/Sport/Reading/Personal/Other),
-  optional deadline and notes.
-- Detail screen and a real lazy `ListView.builder` with filters for all / today /
-  upcoming / overdue / completed, and per-category filtering.
-- Swipe to delete with confirmation; changes appear instantly through Drift streams.
-
-### Productivity tracker
-- Useful vs unproductive hours per day, with live percentage preview.
-- `percentage = usefulHours / (usefulHours + unproductiveHours) * 100`, guarded
-  against division by zero and validated (0–24 h, no negatives).
-- Daily, weekly and monthly averages, useful-hour totals, level, and history.
-- Past days can be selected and corrected.
-
-### Daily journal — “Memorable Moment of the Day”
-- Best moment, what I learned, personal thoughts and reflections.
-- One entry per date, editable and deletable, with a list of previous entries.
-
-### Mood tracker
-- 😀 Happy, 😐 Normal, 😢 Sad, 😴 Tired, 😡 Angry, optional note.
-- Mood history and real distribution statistics.
-
-### Daily goals
-- Target hours for study, workout, reading and personal goals.
-- Progress against targets with quick +15 m / +30 m / +1 h logging and custom values.
-
-### Monthly analytics
-- Average productivity, growth vs the previous month, best and weakest day,
-  total useful hours and completed tasks.
-- Four fl_chart visualisations fed by real rows: productivity line chart,
-  useful-hours bar chart, weekly growth chart and mood distribution pie chart.
-- Rule-based insights (see section 7).
-
-### Calendar
-- Month navigation, real lazy grid, per-day productivity intensity.
-- Tap a day for productivity, completed tasks, mood and journal entry, with
-  direct links to the journal editor and tracker.
-
-### Streaks and achievements
-- Consecutive productive days, longest streak, weekly streak and monthly streak.
-- Badge achievements at 3, 7 and 30 productive days with animated cards and a
-  celebration dialog when one unlocks.
-
-### Productivity level system
-| Range | Level |
-|---|---|
-| 0 – <30 % | 🌱 Gentle Start |
-| 30 – <60 % | 📈 Building Momentum |
-| 60 – <80 % | 🚀 Strong Rhythm |
-| 80 – 100 % | 🔥 Peak Flow |
-
-Boundaries are half-open so every percentage belongs to exactly one level; this is
-covered by a unit test that walks 0 → 100 in 0.5 steps.
-
-### Notifications and background work
-- Daily task / journal / mood reminders using `flutter_local_notifications`.
-- Android 13+ `POST_NOTIFICATIONS` runtime permission flow, with the real system
-  state shown in settings.
-- A Workmanager periodic task that runs when the app is closed: it reads
-  preferences from SQLite, **writes newly reached achievements to the database**,
-  and posts a reminder notification.
-- “Run check now” in settings executes the same work immediately for demos.
-
-### Settings
-- System / Light / Dark theme (persisted, default dark).
-- Username editing, profile screen, logout.
-- Reminder toggles and reminder time.
-- Reset statistics, or reset everything to first launch.
-- Data survives app restarts (SQLite + SharedPreferences).
-
-### Bonus
-- Pomodoro focus timer with focus/break cycles, session counter and notification
-  when a session completes. It keeps running while navigating between screens.
+- **Onboarding** — three animated introduction pages; the choice persists in SharedPreferences.
+- **Local profile** — sign up / log in / log out with a username stored on the device. There is no backend and **no password is collected or stored**; the UI says "Local profile, no password stored" explicitly.
+- **Dashboard** — today's productivity percentage with an animated ring, useful hours, tasks done, current streak, mood, daily-goal progress, level badge, a daily quote from a real REST API (with offline cache), and quick actions.
+- **Tasks** — create, edit, delete (to Recently Deleted, with Undo), complete and re-open; priority, category, optional deadline and notes; filters for all / today / upcoming / overdue / completed.
+- **Productivity tracker** — useful vs unproductive hours per day; `percentage = useful / (useful + unproductive) * 100`, guarded against division by zero and validated (0–24 h). Daily, weekly and monthly averages, level, history.
+- **Daily journal** — "Memorable Moment of the Day": best moment, what I learned, thoughts and reflection; one entry per date, plus a weekly reflection.
+- **Mood tracker** — Happy / Normal / Sad / Tired / Angry with an optional note, history and distribution.
+- **Daily goals** — target hours for study, workout, reading and personal goals, with +15 m / +30 m / +1 h quick logging.
+- **Habits** — recurring habits with targets, daily check-ins, a "log value" dialog, week chips and streaks; scheduled days that have fully passed can show as missed, today and future days stay open.
+- **Long-term goals** — goals with milestones and progress tracking.
+- **Pomodoro focus timer** — focus/break cycles, session counter, completion notification; keeps running while navigating.
+- **Calendar** — month grid with per-day productivity intensity; tapping a day shows productivity, tasks, mood and journal.
+- **Monthly analytics** — average productivity, growth vs previous month, best/weakest day, total useful hours, four fl_chart visualisations from real rows, and rule-based insights.
+- **Streaks and achievements** — consecutive-day productiveness and badge achievements (31 defined) with animated cards and a celebration dialog.
+- **Growth timeline** — a merged timeline of moments across trackers.
+- **Search** — search across tasks, goals, milestones and journal content from one field.
+- **Planner** — schedule blocks combined with tasks and focus sessions for the day.
+- **Weekly review** — a weekly summary screen.
+- **Backup & restore** — export all data to a JSON file (system file picker), and restore with Merge (keeps existing data; a safety backup of the pre-restore state is made first) or Replace.
+- **Recently Deleted** — deleted tasks are kept for 30 days and can be restored or permanently deleted.
+- **Data management** — inventory of stored data, storage size, backup/restore, reset statistics, reset everything.
+- **Notifications & background work** — per-category reminder switches and times (tasks, journal, mood, habits, focus, planner), Android 13+ `POST_NOTIFICATIONS` permission flow showing the real system state, and a Workmanager periodic check (15 min platform minimum) that unlocks achievements in the database even when the app is closed. Settings offers "Run check now" and "Test notification" to demonstrate both paths.
+- **Themes** — System / Light / Dark, persisted in SharedPreferences (default dark).
+- **Offline first** — all user data lives in a local SQLite database; the only network call is the daily quote, which falls back to a cached quote when offline.
 
 ---
 
-## 3. Technology stack
+## 2. Technology stack
 
 | Concern | Technology |
 |---|---|
 | Language / framework | Dart 3, Flutter 3.47, Material 3 |
 | State management | Riverpod 3 (`Notifier`, `NotifierProvider`, `StreamProvider`, `FutureProvider`) |
-| Navigation | go_router 18 (`StatefulShellRoute` + path-argument routes) |
-| Database | Drift 2 + SQLite, reactive `watch()` streams, migrations |
+| Navigation | go_router 18 (`StatefulShellRoute` + path-argument routes), 5-tab shell: Today `/dashboard`, Planner `/planner`, Focus `/pomodoro`, Growth `/growth`, Profile `/settings` |
+| Database | Drift 2 + SQLite, reactive `watch()` streams, schema v8 with step migrations v2–v8 |
 | Key-value storage | SharedPreferences |
-| Networking | Dio 5 + Retrofit-style interface (retrofit_generator) |
-| JSON | json_serializable typed models |
+| Networking | Dio 5 + Retrofit-style interface (retrofit_generator), typed JSON models |
 | Charts | fl_chart 1.x |
 | Animations | Flutter animation framework (`TweenAnimationBuilder`, implicit animations) |
 | Notifications | flutter_local_notifications 22.3.1 |
 | Background tasks | Workmanager 0.10 |
-| Image caching | cached_network_image (declared for future remote artwork) |
+| Files | file_picker (backup export/import via the system picker) |
 | Testing | flutter_test + mocktail |
 | Lints | flutter_lints 6 |
 
 > `flutter_local_notifications` is pinned to `^22.3.1` because v23 requires
-> `compileSdk 37`, which the installed Android Gradle Plugin (9.1) does not
-> support. 22.3.1 compiles against SDK 36 and has the same API used here.
+> `compileSdk 37`, which the installed Android Gradle Plugin does not support.
+> 22.3.1 has the same API used here.
 
 ---
 
-## 4. Architecture
+## 3. Architecture
 
 ```
 lib/
@@ -168,6 +97,7 @@ lib/
 ├── data/
 │   ├── api/            Retrofit interface, DTOs, Dio factory
 │   ├── database/       Drift tables, database, DAOs, migrations
+│   ├── backup/         backup export/import (JSON, merge/replace)
 │   ├── providers/      Riverpod dependency injection
 │   ├── repositories/   one repository per feature, typed models
 │   └── services/       notifications, Workmanager background isolate
@@ -176,15 +106,20 @@ lib/
 │   ├── level_system.dart
 │   ├── productivity_calculator.dart
 │   └── streak_calculator.dart
-├── features/<feature>/
+├── features/            achievements, analytics, authentication, calendar,
+│   │                    dashboard, goals, growth, habits, journal, mood,
+│   │                    onboarding, planner, pomodoro, productivity, search,
+│   │                    settings, shell, tasks — each with
 │   ├── application/    Notifiers + providers (screen state)
 │   └── presentation/   screens and widgets
-├── shared/widgets/     GlassCard, ProgressRing, AsyncStateView, StatTile, …
+├── shared/widgets/     GlassCard, ProgressRing, AsyncStateView, StatTile,
+│                       AppTextInputDialog, …
 ├── app.dart            MaterialApp.router + theme wiring
 └── main.dart           SharedPreferences, notifications, Workmanager, ProviderScope
 ```
 
 **Rules enforced throughout**
+
 1. Screens only render state and forward user actions.
 2. Business rules live in `domain/` or notifiers, never in widgets.
 3. No SQL and no HTTP in `presentation/`.
@@ -192,42 +127,52 @@ lib/
 5. Riverpod providers handle DI (`data/providers/di_providers.dart`).
 6. Drift `watch()` streams drive all lists and statistics — no manual refresh.
 7. Typed models everywhere (Drift data classes, `QuoteResponse`, `ProductivityDay`, …).
-8. Shared widgets remove duplication; `AsyncStateView` standardises the four states.
+8. Shared widgets remove duplication; `AsyncStateView` standardises loading / error / empty / data states.
+9. Dialog widgets own their `TextEditingController`s (`AppTextInputDialog`) so a controller is never disposed while the dialog is still animating out.
 
-State preservation: screen state lives in Notifiers and `StatefulShellRoute`
+State preservation: screen state lives in Notifiers and the `StatefulShellRoute`
 `IndexedStack` keeps each tab alive; text controllers live in `State` objects, so
 rotation does not reset filters, forms or tab position.
 
 ---
 
-## 5. Database structure
+## 4. Database structure
 
-Drift/SQLite, schema version 2, foreign keys enabled, migrations implemented in
-`lib/data/database/app_database.dart`.
+Drift/SQLite, **schema version 8, 16 tables**, foreign keys enabled.
+Migrations are implemented step-by-step (v2 → v8) in
+`lib/data/database/app_database.dart`; the v8 migration fixture in `test/` is the
+regression anchor and must not be regenerated casually.
 
 | Table | Key columns | Constraints / relations |
 |---|---|---|
-| `tasks` | id, title, notes, category, priority, due_date, is_completed, completed_at, created_at, updated_at | primary key, unique title length 1–160 |
+| `tasks` | id, title, notes, category, priority, due_date, is_completed, completed_at, deleted_at, created_at, updated_at | soft-delete (`deleted_at`) powers Recently Deleted |
+| `schedule_blocks` | id, title, start, end, date, … | planner blocks |
+| `focus_sessions` | id, date, minutes, … | Pomodoro sessions |
 | `productivity_records` | id, date, useful_hours, unproductive_hours, note | `UNIQUE(date)` — one row per day |
 | `mood_records` | id, date, mood, note | `UNIQUE(date)` |
 | `journal_entries` | id, date, best_moment, learned, thoughts, reflection | `UNIQUE(date)` |
 | `daily_goals` | id, date, type, target_hours | `UNIQUE(date, type)` |
 | `goal_progress` | id, goal_id → daily_goals.id, date, achieved_hours | **foreign key, ON DELETE CASCADE** |
-| `achievements` | id, code, title, description, threshold_days, unlocked_at | `UNIQUE(code)`, seeded 3/7/30 |
-| `user_settings` | id = 1, username, onboarding_done, theme_mode, reminder flags, reminder_time | singleton row |
+| `achievements` | id, code, title, description, threshold_days, unlocked_at | `UNIQUE(code)`, 31 seeded definitions |
+| `habits` | id, title, schedule, target, unit, start_date, … | recurring habits |
+| `habit_entries` | id, habit_id → habits.id, date, value | **foreign key, ON DELETE CASCADE** |
+| `habit_skips` | id, habit_id → habits.id, date | **foreign key, ON DELETE CASCADE** |
+| `long_term_goals` | id, title, deadline, … | long-term goals |
+| `milestones` | id, goal_id → long_term_goals.id, title, is_done | **foreign key, ON DELETE CASCADE** |
+| `user_settings` | id = 1, username, onboarding_done, theme_mode, reminder flags/times | singleton row |
+| `weekly_reflections` | id, week_start, reflection | `UNIQUE(week_start)` |
 
-- `goal_progress` is the second relational table with a real foreign key; deleting
-  a goal cascades its progress rows.
-- Migration v1 → v2 adds `user_settings.reminder_time`, demonstrating a real
-  `MigrationStrategy.onUpgrade`.
-- Reactive reads: `TaskDao.watchTasks`, `ProductivityDao.watchAll`,
-  `MoodDao.watchForDay`, `JournalDao.watchAll`, `GoalDao.watchDay`,
-  `AchievementDao.watchAll`, `SettingsDao.watchSettings`.
-- The task list reads only from SQLite, so it works fully in airplane mode.
+- Reactive reads: every DAO exposes `watch()` streams (e.g. `TaskDao.watchTasks`,
+  `HabitDao.watchAll`, `GoalDao.watchDay`, `TrashDao.watchDeleted`), so the UI
+  updates instantly after any write.
+- The task list reads only from SQLite, so it works fully offline.
+- Backup/restore is a versioned JSON export of all tables
+  (`lib/data/backup/backup_manager.dart`, `backup_importer.dart`); a safety
+  backup is written before any restore.
 
 ---
 
-## 6. REST API
+## 5. REST API
 
 - **Endpoint:** `GET https://dummyjson.com/quotes/random` (public, no API key).
 - **Client:** Dio with 8 s timeouts, wrapped in a Retrofit-style abstract class
@@ -241,43 +186,41 @@ Drift/SQLite, schema version 2, foreign keys enabled, migrations implemented in
   and an error state with a **Retry** button. A failed request never blocks the
   rest of the dashboard, and the app remains fully usable offline.
 
-Verified manually: the endpoint returned HTTP 200 with the expected JSON shape.
+The endpoint was verified live during final QA (HTTP 200, expected JSON shape),
+and a real quote loaded on the emulator dashboard.
 
 ---
 
-## 7. Insights (not AI)
+## 6. Insights (not AI)
 
 `lib/domain/insights_engine.dart` generates recommendations with local statistics:
-
-- strongest weekday and weekday vs weekend comparison,
-- this week vs last week trend,
-- consistency (days tracked in the last 7),
-- mood ↔ productivity correlation,
-- weak daily goals,
-- task throughput compared with the previous week.
-
-The UI labels them as rule-based and states that **no external AI service is used**.
+strongest weekday and weekday vs weekend comparison, this week vs last week
+trend, consistency (days tracked in the last 7), mood ↔ productivity correlation,
+weak daily goals, and task throughput compared with the previous week. The UI
+labels them as rule-based and states that **no external AI service is used**.
 
 ---
 
-## 8. Notifications and background work
+## 7. Notifications and background work
 
-- Channels and permission handling live in
-  `lib/data/services/notification_service.dart`; `POST_NOTIFICATIONS` is declared
-  in `android/app/src/main/AndroidManifest.xml`.
+- Channels and permission handling live in `lib/data/services/notification_service.dart`;
+  `POST_NOTIFICATIONS` is declared in `android/app/src/main/AndroidManifest.xml`.
+- Per-category switches and times (tasks, journal, mood, habits, focus, planner)
+  are stored in `user_settings`; one finished activity never silences another.
 - `lib/data/services/background_service.dart` registers a periodic Workmanager
-  task (15 min, the platform minimum, so it can be demonstrated live). The
-  top-level `backgroundCallbackDispatcher` runs in a separate isolate, opens the
-  same Drift database, unlocks achievements (a real write) and posts a reminder
-  based on the enabled switches and whether today's journal/mood is missing.
-- Settings exposes “Run check now” and “Test” to demonstrate both paths without
-  waiting for the scheduler.
+  task (15 min, the platform minimum). The top-level `backgroundCallbackDispatcher`
+  runs in a separate isolate, opens the same Drift database, unlocks achievements
+  (a real write) and posts a reminder based on the enabled switches and whether
+  today's journal/mood is missing.
+- Settings shows the real system permission state and offers "Run check now" and
+  "Test" to demonstrate both paths without waiting for the scheduler.
 
 ---
 
-## 9. Installation
+## 8. Installation
 
 ### Requirements
+
 - Flutter 3.47+ (Dart 3.13+)
 - Android SDK 36, an emulator or device with Android 8+ (minSdk 24)
 - Java 17
@@ -286,118 +229,146 @@ The UI labels them as rule-based and states that **no external AI service is use
 
 ```bash
 flutter pub get
-dart run build_runner build        # Drift DAOs + Retrofit + JSON
+dart run build_runner build        # Drift DAOs + Retrofit + JSON codegen
 flutter analyze                    # must report no issues
 flutter run                        # debug build on the connected device
-flutter build apk --debug          # or build an installable APK
+flutter build apk --release        # final APK -> build/app/outputs/flutter-apk/app-release.apk
 ```
 
 If Gradle reports unaccepted licences, run `flutter doctor --android-licenses`
 once and accept them.
 
-### Screenshots
+### Final APK
 
-The app ships with a dark theme by default and a complete light theme; both are
-switchable in **Settings → Appearance**.
+The final release APK from Stage 7 QA is at:
 
-Screenshots are **not committed to this repository**. The APK installs and
-launches on the `Medium_Phone` AVD, but this headless emulator never returned a
-frame from `adb shell screencap` (the command stalled), so no screenshot could
-honestly be captured. To add them for submission:
-
-1. `flutter run` on a device/emulator.
-2. Complete onboarding and add a task, hours, mood and journal entry so the screens
-   have real data.
-3. Capture the dashboard, tasks, analytics and calendar in dark mode.
-4. Switch to Light in Settings and repeat.
-5. Save as `docs/screenshots/dark-*.png` and `docs/screenshots/light-*.png`, then
-   reference them here with `![Dashboard](docs/screenshots/dark-dashboard.png)`.
-
----
-
-## 10. Testing
-
-```bash
-flutter test                       # all 48 tests
-flutter test test/unit             # 45 unit tests
-flutter test test/widget           # 3 widget/UI tests
-flutter analyze                    # 0 issues
+```
+build/app/outputs/flutter-apk/app-release.apk   (72.2 MB)
 ```
 
-### Unit tests (`test/unit`)
-
-| File | Covers |
-|---|---|
-| `productivity_calculator_test.dart` | formula, division-by-zero, clamping, averages, growth, best/worst day |
-| `level_system_test.dart` | every boundary and the “exactly one level” invariant |
-| `streak_calculator_test.dart` | current/longest/weekly/monthly streaks, missing today |
-| `insights_engine_test.dart` | need-more-data, weekday/weekend, best weekday, goals, mood correlation |
-| `task_repository_test.dart` | create, reactive stream, completion timestamps, update, delete, validation, filters |
-| `productivity_repository_test.dart` | one row per day, percentages, validation, delete |
-| `journal_repository_test.dart` | save, update-in-place, empty rejection, delete, reactive day stream |
-| `task_list_controller_test.dart` | Riverpod Notifier with a mocktail fake repository |
-
-### Widget / UI tests (`test/widget`)
-
-| File | Covers |
-|---|---|
-| `app_navigation_test.dart` | dashboard → tasks → analytics → journal → settings via bottom nav, empty state |
-| `task_flow_test.dart` | create task through the form, reactive list update, complete it, detail route by id, edit route |
-| `auth_flow_test.dart` | login rejects an unknown local profile, sign up redirects to dashboard, SharedPreferences persistence |
-
-Widget tests use an in-memory Drift database (`AppDatabase.forTesting`) and a fake
-`QuoteApi`, so they are fully offline and deterministic.
+> **Signing note:** this APK is signed with the Android **debug** key because no
+> upload keystore was provided (`android/key.properties` does not exist). It
+> installs and runs normally, but a real Play Store submission would need a
+> proper release keystore — see "Known limitations".
 
 ---
 
-## 11. Requirement mapping
+## 9. Testing — actual results (Stage 7, 13 Dec 2026)
 
-| # | University requirement | Implementation | Verification | Status |
-|---|---|---|---|---|
-| 1 | ≥4 screens incl. list, detail, form | `features/tasks/presentation/task_list_screen.dart`, `task_detail_screen.dart`, `task_form_screen.dart` (+13 more screens) | widget tests navigate list → detail → edit | **DONE** |
-| 2 | Real lazy list or grid | `ListView.builder` in `task_list_screen.dart` and `journal_screen.dart`; `GridView.builder` in `calendar_screen.dart` | code + widget tests render lists | **DONE** |
-| 3 | Material 3 + custom colours + light/dark | `core/theme/app_theme.dart`, `app_colors.dart`; toggle in `settings_screen.dart` | `flutter analyze`, APK build; theme switch not visually inspected | **PARTIAL** |
-| 4 | Lifecycle + rotation state | Notifiers hold screen state; `StatefulShellRoute.indexedStack`; controllers in `State` | code review only, no device rotation test | **PARTIAL** |
-| 5 | Riverpod Notifier / NotifierProvider | `task_providers.dart`, `task_form_controller.dart`, `productivity_providers.dart`, `journal_providers.dart`, `session_controller.dart`, … | `task_list_controller_test.dart` | **DONE** |
-| 6 | go_router + bottom nav + argument route | `core/router/app_router.dart`, `features/shell/presentation/app_shell.dart`; `/tasks/:id`, `/journal/:date` | `app_navigation_test.dart`, `task_flow_test.dart` | **DONE** |
-| 7 | Loading / error / empty / data states | `shared/widgets/state_views.dart` `AsyncStateView`, used by every data screen | widget tests hit loading & empty; error path coded + retry | **DONE** |
-| 8 | REST API: Dio + Retrofit + typed JSON | `data/api/quote_api.dart`, `data/api/models/quote_response.dart`, `quote_repository.dart` | endpoint returns 200; fake API in widget tests; failure path coded | **PARTIAL** (real-device call not run) |
-| 9 | Repository pattern + DI | `data/repositories/*`, `data/providers/di_providers.dart` | repository + notifier tests | **DONE** |
-| 10 | Drift DB, ≥2 tables, reactive queries | `data/database/*` (8 tables, FK, migration, `watch()` streams) | repository tests + reactive widget tests | **DONE** |
-| 11 | SharedPreferences survives restart | `settings_repository.dart` (theme, onboarding, session) | `auth_flow_test.dart` asserts the stored value | **DONE** |
-| 12 | Main list offline | tasks read only from SQLite; no network in task path | structural; airplane mode not physically tested | **PARTIAL** |
-| 13 | Workmanager task + Android 13 permission | `background_service.dart`, `notification_service.dart`, manifest permissions | code + settings “Run check now”; not executed on a device | **PARTIAL** |
-| — | ≥5 unit tests | `test/unit` (45 tests) | `flutter test test/unit` → all pass | **DONE** |
-| — | ≥3 UI tests | `test/widget` (3 tests) | `flutter test test/widget` → all pass | **DONE** |
-| — | `flutter analyze` zero issues | whole project | `flutter analyze` → “No issues found” | **DONE** |
-| — | README | this file | — | **DONE** |
-| — | Clean structure | `lib/core|data|domain|features|shared` | — | **DONE** |
-| — | No secrets committed | no keys used; quote API needs none | `.gitignore` from Flutter template | **DONE** |
-| — | ≥15 commits over ≥2 weeks | see git history | commits are real and dated; all were made in one session | **PARTIAL** |
+```bash
+flutter analyze        # → No issues found!
+flutter test           # → +252: All tests passed!
+flutter test test/unit   # → +243: All tests passed!
+flutter test test/widget # → +9: All tests passed!
+flutter build apk --release   # → ✓ Built app-release.apk (72.2 MB)
+```
 
-### Why some items are PARTIAL
+- **243 unit tests** (`test/unit`): domain calculators (productivity formula and
+  division-by-zero, every level boundary walked 0→100, streak rules, insights),
+  all repositories against an in-memory Drift database (tasks, productivity,
+  journal, habits, goals, trash/Recently Deleted, backup export/import and
+  merge/restore, search, settings), schema migration tests from the v8 fixture,
+  validation and reactive-stream behaviour.
+- **9 widget/UI tests** (`test/widget`): five-tab navigation, task create →
+  list → complete → detail → edit flow, auth/onboarding flow, wide-screen rail
+  layout (Stage 6 design tests). They use an in-memory database and a fake
+  `QuoteApi`, so they are fully offline and deterministic.
 
-- **Emulator/device execution:** the `Medium_Phone` AVD eventually reached
-  `sys.boot_completed`, and `app-debug.apk` installed and started on it, but
-  `adb shell`/`screencap` stalled in this headless emulator, so no flow could be
-  driven or captured. `flutter build apk --debug` succeeds, which proves the
-  Android build and manifest configuration are valid.
-- **Git history:** commits were created during this build session only. Backdating
-  commits to satisfy the two-week requirement would be fabrication, so it is
-  reported as partial instead. The student should continue committing the
-  remaining work (screenshots, demo data, polish) across the project timeline.
-- **Screenshots:** see section 9.
+### Manual verification on emulator (Stage 7)
+
+The release APK was installed and driven on the `Medium_Phone` emulator
+(Android 15 / SDK 35, 1080×2400 @ 420 dpi). Verified by eye from real captures:
+onboarding → sign-up → dashboard (live REST quote), profile persisted across
+force-stop/relaunch, quick-capture task created and completed, productivity
+3 h useful / 1 h unproductive = 75% reflected on the dashboard, journal entry
+saved, mood (Happy) saved, habit created and checked, long-term goal and
+milestones created, daily goals logged, growth timeline, analytics charts,
+achievements, search results, backup created via the system file picker and
+listed, merge restore completed with a pre-restore safety backup, task delete →
+"Task moved to Recently Deleted" + Undo snackbar, notification permission granted
+through the in-app flow, dark and light themes, and landscape rail layout.
+
+Bugs found and fixed during this QA pass:
+
+1. **Crash:** adding a milestone crashed with *"A TextEditingController was used
+   after being disposed"* — callers disposed the controller as soon as
+   `showDialog` returned, while the dialog was still animating out. Fixed by
+   moving controller ownership into the dialog itself (`AppTextInputDialog`);
+   all seven call sites migrated. Re-verified on device (milestone added, no crash).
+2. **Habit week chips** reddened today and days before the habit started. Only
+   fully-passed scheduled days can now show as missed.
+3. **Plurals:** "1 entries", "1 reflections", "1 Tasks" etc. now read correctly
+   ("1 entry", "1 task") in mood, growth summary and data management.
 
 ---
 
-## 12. Known limitations
+## 10. University requirements compliance checklist
 
-1. **No authentication server.** “Login” only matches a username stored on the
+| # | Requirement | Implementation (file paths) | Status |
+|---|---|---|---|
+| 1 | ≥4 screens incl. list, detail, form | 31 screens, e.g. `lib/features/tasks/presentation/task_list_screen.dart`, `task_detail_screen.dart`, `task_form_screen.dart` | **DONE** |
+| 2 | Real lazy list or grid | `ListView.builder` (tasks, journal, habits), `GridView.builder` (calendar `lib/features/calendar/presentation/calendar_screen.dart`) | **DONE** |
+| 3 | Material 3 + custom colours + light/dark | `lib/core/theme/app_theme.dart`; toggle in `lib/features/settings/presentation/settings_screen.dart`; verified visually in both themes | **DONE** |
+| 4 | Lifecycle + rotation state preservation | Notifiers hold state; `StatefulShellRoute.indexedStack` (`lib/features/shell/presentation/app_shell.dart`); landscape verified on emulator | **DONE** |
+| 5 | Riverpod Notifier / NotifierProvider, clean architecture | `lib/features/*/application/*_providers.dart`, `lib/data/providers/di_providers.dart`; presentation → provider → repository → DAO | **DONE** |
+| 6 | go_router + bottom navigation + argument routes | `lib/core/router/app_router.dart`, `routes.dart`; `/tasks/:id`, `/journal/:date`, `/long-term-goals/:id`, `/habits/:id` | **DONE** |
+| 7 | Loading / error / empty / data states | `lib/shared/widgets/state_views.dart` (`AsyncStateView`), used by every data screen | **DONE** |
+| 8 | REST API: Dio + Retrofit-style client + typed JSON | `lib/data/api/quote_api.dart`, `lib/data/api/models/quote_response.dart`, `lib/data/repositories/quote_repository.dart` (offline cache fallback) | **DONE** |
+| 9 | Repository pattern + DI | `lib/data/repositories/*`, `lib/data/providers/di_providers.dart` | **DONE** |
+| 10 | Drift/SQLite, ≥2 tables, relations, migrations, reactive queries | `lib/data/database/app_database.dart` (schema v8, 16 tables, FKs with CASCADE, step migrations v2–v8), DAOs in `lib/data/database/daos/` | **DONE** |
+| 11 | SharedPreferences survives restart | `lib/data/repositories/settings_repository.dart` (theme, onboarding, session); verified across force-stop/relaunch on emulator | **DONE** |
+| 12 | Main list works offline | tasks read only from SQLite; the only network call (quote) has a cache fallback | **DONE** |
+| 13 | Workmanager background task + Android 13 permission | `lib/data/services/background_service.dart`, `notification_service.dart`; manual "Run check now" executed successfully on emulator, permission granted via in-app flow | **DONE** (scheduled timing is OS-batched — see limitations) |
+| 14 | Productivity calculations are real | `lib/domain/productivity_calculator.dart`, `level_system.dart`, `streak_calculator.dart`; device-verified 3h/1h = 75% | **DONE** |
+| 15 | Charts from real data | `lib/features/analytics/presentation/analytics_screen.dart` (fl_chart line/bar/pie), calendar intensity grid | **DONE** |
+| 16 | Backup / restore | `lib/data/backup/backup_manager.dart`, `backup_importer.dart`, `lib/features/settings/presentation/data_management_screen.dart`; verified on device (export + merge restore + safety backup) | **DONE** |
+| 17 | Search | `lib/features/search/presentation/search_screen.dart`, `lib/data/repositories/search_repository.dart` | **DONE** |
+| 18 | Recently Deleted (soft delete, restore, purge) | `lib/data/repositories/trash_repository.dart`, `lib/features/settings/presentation/recently_deleted_screen.dart`; delete → snackbar with Undo verified on device; screen covered by unit tests | **DONE** |
+| 19 | ≥5 unit tests | 243 unit tests in `test/unit` | **DONE** |
+| 20 | ≥3 UI/widget tests | 9 widget tests in `test/widget` | **DONE** |
+| 21 | `flutter analyze` zero issues | `flutter analyze` → "No issues found!" | **DONE** |
+| 22 | No secrets committed | no API keys anywhere (quote API needs none); no keystore/`.env`/`google-services.json` tracked; `git grep` scan clean | **DONE** |
+| 23 | ≥15 commits over ≥2 weeks | 17 meaningful commits before the final Stage 7 commit, dated 26 Nov – 12 Dec 2026 | **DONE** |
+| 24 | Accessibility (TalkBack), all screen sizes | semantic labels in widgets; verified visually at 1080×2400 portrait + landscape rail | **PARTIAL** — TalkBack traversal and other display sizes were not tested (Flutter canvas exposes no text to `uiautomator`; emulator only, no physical device) |
+| 25 | Airplane-mode / offline full run, exact scheduling, reboot reschedule | offline paths are structural (SQLite + quote cache) and unit-tested; scheduled periodic work executed manually | **PARTIAL** — airplane mode was not toggled on a device during QA; Workmanager timing is inexact by platform design |
+| 26 | PDF export, focus music | not implemented | **MISSING** (optional bonus features, intentionally out of scope) |
+| 27 | Server account / cloud sync | local profile only, by design; data never leaves the device | **MISSING** (by design — no server exists; stated honestly in the UI) |
+| 28 | Play Store release with upload key | final APK is debug-signed (no keystore provided) | **MISSING** — provide `android/key.properties` + upload keystore to sign properly |
+
+### Screenshots
+
+Real emulator captures live in [`docs/screenshots/`](docs/screenshots/README.md)
+(dark + light). The **Recently Deleted screen itself was not captured** — automated
+taps could not open it reliably during QA (the delete flow, its Undo snackbar and
+the "1 item kept for 30 days" count on the Profile screen were seen, and the
+screen is covered by unit tests). No screenshot was fabricated to fill the gap.
+
+---
+
+## 11. Known limitations
+
+1. **No authentication server.** "Login" only matches a username stored on the
    device. It is labelled as a local profile everywhere, including in this README.
    Real authentication would require a backend and is out of scope.
 2. **Insights are statistical rules, not AI.** No model or external AI API is used.
-3. **Reminder timing.** Workmanager periodic work is subject to OS batching; the
-   app demonstrates the work with “Run check now”.
-4. **No PDF export / focus music / weekly review** — these were optional bonus
-   features and were intentionally not implemented in favour of the mandatory
-   requirements.
+3. **Release signing.** `app-release.apk` is signed with the debug key (no
+   `android/key.properties` in the repo). Add an upload keystore before any store submission.
+4. **Reminder timing.** Workmanager periodic work is subject to OS batching (the
+   15-minute minimum is a floor, not a guarantee); exact-alarm scheduling and
+   reboot rescheduling were not verified on a physical device.
+5. **Emulator-only QA.** Final manual verification ran on the `Medium_Phone`
+   emulator (Android 15). No physical device was available; TalkBack, other
+   screen sizes, and airplane-mode toggling remain unverified (see checklist).
+6. **A `workmanager_android` Kotlin-version warning** appears during builds; the
+   build succeeds and the worker runs. It is an upstream plugin warning, not an app error.
+
+---
+
+## 12. Future improvements
+
+- Proper release signing and Play Store submission.
+- Optional PDF export of monthly reports and ambient focus sounds (currently missing).
+- Optional encrypted cloud backup/sync behind real authentication.
+- TalkBack pass and testing on a physical device and a small-screen profile.
+- Exact-alarm reminders for task deadlines (with the Android 12+ exact-alarm permission flow).
+- Home-screen widgets for today's percentage and streak.

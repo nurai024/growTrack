@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 import '../../../domain/habit_stats.dart';
 import '../application/habit_providers.dart';
 
@@ -95,44 +96,24 @@ class HabitsScreen extends ConsumerWidget {
     WidgetRef ref,
     HabitCardData card,
   ) async {
-    final controller = TextEditingController(
-      text: card.todayValue == 0 ? '' : _format(card.todayValue),
-    );
     final unit = card.habit.unit;
-    final value = await showDialog<double>(
+    final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Log ${card.habit.title}'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: 'Amount today',
-            suffixText: unit.isEmpty ? null : unit,
-            helperText: 'Target: ${_format(card.target)} ${card.habit.unit}',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 0.0),
-            child: const Text('Clear'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              double.tryParse(controller.text.replaceAll(',', '.')),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Log ${card.habit.title}',
+        confirmLabel: 'Save',
+        initialValue: card.todayValue == 0 ? '' : _format(card.todayValue),
+        labelText: 'Amount today',
+        suffixText: unit.isEmpty ? null : unit,
+        helperText: 'Target: ${_format(card.target)} ${card.habit.unit}',
+        numeric: true,
+        showClear: true,
       ),
     );
-    controller.dispose();
+    if (text == null) return;
+    final value = text.trim().isEmpty
+        ? 0.0
+        : double.tryParse(text.replaceAll(',', '.'));
     if (value == null) return;
     await ref
         .read(habitActionProvider.notifier)
@@ -321,6 +302,7 @@ class _HabitCard extends StatelessWidget {
                         rest: card.restDays,
                         weekdays: habit.weekdays,
                         restWeekdays: habit.restWeekdays,
+                        startDate: habit.startDate,
                       ),
                   ],
                 ),
@@ -393,6 +375,7 @@ class _MiniDay extends StatelessWidget {
     required this.rest,
     required this.weekdays,
     required this.restWeekdays,
+    required this.startDate,
   });
 
   final DateTime day;
@@ -401,6 +384,7 @@ class _MiniDay extends StatelessWidget {
   final Set<DateTime> rest;
   final int weekdays;
   final int restWeekdays;
+  final DateTime startDate;
 
   @override
   Widget build(BuildContext context) {
@@ -411,11 +395,15 @@ class _MiniDay extends StatelessWidget {
     final isRest = rest.contains(day) || restWeekdays & bit != 0;
     final done = completed.contains(day);
     final isFuture = day.isAfter(today);
+    // Days before the habit existed and today itself are still open, not
+    // missed. Only a scheduled day that has fully passed can be red.
+    final isOpen =
+        isFuture || AppDate.isSameDay(day, today) || day.isBefore(startDate);
     final color = done
         ? AppPalette.purple
         : isRest
         ? AppPalette.cyan.withValues(alpha: 0.6)
-        : isFuture || !scheduled
+        : isOpen || !scheduled
         ? theme.colorScheme.onSurface.withValues(alpha: 0.08)
         : colors.danger.withValues(alpha: 0.35);
     return Semantics(
@@ -424,6 +412,8 @@ class _MiniDay extends StatelessWidget {
               ? 'done'
               : isRest
               ? 'rest'
+              : isOpen
+              ? 'open'
               : scheduled
               ? 'not done'
               : 'not scheduled'}',

@@ -13,6 +13,7 @@ import '../../../data/database/app_database.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 import '../../achievements/application/achievement_providers.dart';
 import '../../settings/application/settings_providers.dart';
 import '../application/session_controller.dart';
@@ -193,33 +194,16 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     String current,
   ) async {
-    final controller = TextEditingController(text: current);
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit username'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 24,
-          decoration: const InputDecoration(
-            labelText: 'Username',
-            counterText: '',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Edit username',
+        confirmLabel: 'Save',
+        initialValue: current,
+        labelText: 'Username',
+        maxLength: 24,
       ),
     );
-    controller.dispose();
     if (result == null || !context.mounted) return;
     try {
       await ref.read(sessionProvider.notifier).updateUsername(result);

@@ -11,6 +11,7 @@ import '../../../data/repositories/goal_repository.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 import '../application/goal_providers.dart';
 
 class GoalsScreen extends ConsumerWidget {
@@ -107,37 +108,19 @@ class GoalsScreen extends ConsumerWidget {
     WidgetRef ref,
     GoalWithProgress goal,
   ) async {
-    final controller = TextEditingController(
-      text: Formatters.hours(goal.goal.targetHours),
-    );
-    final result = await showDialog<double>(
+    final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${goal.goal.type.label} target'),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Hours per day',
-            suffixText: 'h',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              double.tryParse(controller.text.replaceAll(',', '.')),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: '${goal.goal.type.label} target',
+        confirmLabel: 'Save',
+        initialValue: Formatters.hours(goal.goal.targetHours),
+        labelText: 'Hours per day',
+        suffixText: 'h',
+        numeric: true,
       ),
     );
-    controller.dispose();
+    if (text == null) return;
+    final result = double.tryParse(text.replaceAll(',', '.'));
     if (result == null) return;
     await ref
         .read(goalsControllerProvider.notifier)
@@ -149,37 +132,19 @@ class GoalsScreen extends ConsumerWidget {
     WidgetRef ref,
     GoalWithProgress goal,
   ) async {
-    final controller = TextEditingController();
-    final result = await showDialog<double>(
+    final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Log ${goal.goal.type.label.toLowerCase()} hours'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Hours to add',
-            hintText: '0.5',
-            suffixText: 'h',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              double.tryParse(controller.text.replaceAll(',', '.')),
-            ),
-            child: const Text('Add'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Log ${goal.goal.type.label.toLowerCase()} hours',
+        confirmLabel: 'Add',
+        labelText: 'Hours to add',
+        hintText: '0.5',
+        suffixText: 'h',
+        numeric: true,
       ),
     );
-    controller.dispose();
+    if (text == null) return;
+    final result = double.tryParse(text.replaceAll(',', '.'));
     if (result == null) return;
     await ref
         .read(goalsControllerProvider.notifier)

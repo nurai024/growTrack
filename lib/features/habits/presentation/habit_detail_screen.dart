@@ -15,6 +15,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../../shared/widgets/glass_card.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/text_input_dialog.dart';
 import '../../../domain/habit_stats.dart';
 import '../application/habit_providers.dart';
 import 'widgets/habit_heatmap.dart';
@@ -301,47 +302,27 @@ class _Body extends ConsumerWidget {
     DateTime day,
     double current,
   ) async {
-    final controller = TextEditingController(
-      text: current <= 0 ? '' : _format(current),
-    );
-    final value = await showDialog<double>(
+    final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Log ${Formatters.dayMonth(day)}'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: habit.kind == HabitKind.measurable
-                ? 'Amount'
-                : 'Log a completion',
-            suffixText: habit.unit.isEmpty ? null : habit.unit,
-            helperText: habit.kind == HabitKind.measurable
-                ? 'Target: ${_format(habit.targetValue)} ${habit.unit}'
-                : 'Checkbox habits log the target value.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, 0.0),
-            child: const Text('Clear'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-              context,
-              double.tryParse(controller.text.replaceAll(',', '.')),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (context) => AppTextInputDialog(
+        title: 'Log ${Formatters.dayMonth(day)}',
+        confirmLabel: 'Save',
+        initialValue: current <= 0 ? '' : _format(current),
+        labelText: habit.kind == HabitKind.measurable
+            ? 'Amount'
+            : 'Log a completion',
+        suffixText: habit.unit.isEmpty ? null : habit.unit,
+        helperText: habit.kind == HabitKind.measurable
+            ? 'Target: ${_format(habit.targetValue)} ${habit.unit}'
+            : 'Checkbox habits log the target value.',
+        numeric: true,
+        showClear: true,
       ),
     );
-    controller.dispose();
+    if (text == null) return;
+    final value = text.trim().isEmpty
+        ? 0.0
+        : double.tryParse(text.replaceAll(',', '.'));
     if (value == null) return;
     final resolved = habit.kind == HabitKind.checkbox && value > 0
         ? (habit.targetValue <= 0 ? 1.0 : habit.targetValue)
