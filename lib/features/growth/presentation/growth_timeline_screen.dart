@@ -30,6 +30,11 @@ class GrowthTimelineScreen extends ConsumerWidget {
       subtitle: 'Your real progress, one moment at a time',
       actions: [
         IconButton(
+          tooltip: 'Achievements',
+          onPressed: () => AppNavigation.push(context, Routes.achievements),
+          icon: const Icon(Icons.emoji_events_rounded),
+        ),
+        IconButton(
           tooltip: 'Open analytics',
           onPressed: () => AppNavigation.push(context, Routes.analytics),
           icon: const Icon(Icons.insights_rounded),
